@@ -249,3 +249,56 @@ h3 {
     scroll-behavior: auto;
   }
 }
+
+/* Authentication and the small private workspace share existing colors. */
+.auth-page {
+  max-width: 460px;
+  padding-block: 60px;
+}
+.auth-page h1,
+.workspace h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  letter-spacing: -1px;
+  margin-top: 28px;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+.auth-form input {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  background: white;
+  min-width: 0;
+}
+.auth-form input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #a15b16;
+  outline-offset: 3px;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+}
+button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.form-message {
+  color: #923a27;
+  min-height: 1.5em;
+  margin: 0;
+}
+.private-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.workspace {
+  padding-block: 40px;
+}

@@ -48,12 +48,12 @@ export default function HomePage() {
             A home for the opportunities you’re exploring and the actions that
             move them forward. Built one thoughtful step at a time.
           </p>
-          <a className="button" href="#first-workflow">
-            Explore the first workflow <span aria-hidden="true">↗</span>
-          </a>
+          <Link className="button" href="/login">
+            Sign in to your workspace <span aria-hidden="true">↗</span>
+          </Link>
           <p className="development-note">
             <span className="status-dot" aria-hidden="true" />
-            Foundation stage · No accounts or records yet
+            Private sign-in available · Opportunity entry coming next
           </p>
         </section>
         <section
@@ -78,9 +78,9 @@ export default function HomePage() {
             ))}
           </div>
           <aside className="scope-note" aria-label="Current development status">
-            <strong>The foundation is here.</strong> This page introduces the
-            planned workflow. Adding opportunities, signing in, and saving
-            records will arrive in later steps.
+            <strong>The foundation is here.</strong> Private sign-in and a
+            read-only opportunity view are now connected. Adding and updating
+            opportunities comes next.
           </aside>
         </section>
       </main>

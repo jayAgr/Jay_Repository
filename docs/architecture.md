@@ -2,11 +2,11 @@
 
 ## Approved foundation
 
-One Next.js application with React and TypeScript, plain CSS, Supabase-managed PostgreSQL/Auth/private Storage. Vercel is suggested hosting, not configured yet. The web app uses Next.js only and makes no database calls. Step 2 adds local CLI/configuration, SQL migrations, fixtures, and database access tests; see `database-review.md` for validation details.
+One Next.js application with React and TypeScript, plain CSS, Supabase-managed PostgreSQL/Auth/private Storage. Vercel is suggested hosting, not configured yet. Steps 2–3 add local SQL/access tests and supported Supabase SSR/browser clients with server-verified sign-in and a read-only opportunity connection. See `database-review.md` and `authentication.md` for validation and local setup.
 
 The browser presents screens and forms. Next.js server code validates changes and coordinates integrations. PostgreSQL stores connected records; access rules enforce ownership. Future credentials and provider tokens remain server-side. No separate services or generic track-anything framework are needed now.
 
-## Proposed initial database (not implemented)
+## Initial database (implemented locally)
 
 Every personal record has a stable ID, owner, and creation/update timestamps.
 

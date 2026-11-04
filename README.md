@@ -1,82 +1,94 @@
 # Fieldnotes
 
-A personal pre-med and college command center, starting with opportunity tracking. **Fieldnotes is a working name.**
+A personal pre-med and college command center, starting with opportunities. **Fieldnotes is a working name.**
 
-## Current state
+## What works now
 
-Step 1 provides a responsive introduction page and the application foundation. There is no authentication, database connection, record entry, or persistence yet. The page describes planned functionality; it does not contain personal records.
+Steps 1–3 provide a responsive introduction page, a local database with ownership rules, private email/password sign-in and sign-out, persistent sessions, protected dashboard/opportunity routes, and a read-only opportunity view. Creating/editing opportunities comes in Step 4. No hosted project is configured or modified; real personal records are not ready for use yet.
 
-## Run locally
+## Prerequisites
 
-Install [Node.js](https://nodejs.org/) **24 LTS**, which includes npm, and Git. Then run these commands in a terminal:
+Install [Node.js 24 LTS](https://nodejs.org/), Git, and Docker Desktop (or Docker Engine with daemon access). Node includes npm. Keep Docker running. If using nvm, `nvm install` and `nvm use` read `.nvmrc`.
+
+After these commits are pushed, a fresh checkout starts with:
 
 ```sh
 git clone https://github.com/jayAgr/Jay_Repository.git
 cd Jay_Repository
 npm ci
+```
+
+If you already have the checkout, open its folder and start with `npm ci`. A local commit does not update GitHub until pushed.
+
+## Run locally
+
+```sh
+npm run db:start
+npm run db:env
 npm run dev
 ```
 
-If you already have the checkout, open its folder and begin with `npm ci`. If using nvm, `nvm install` and `nvm use` read the included `.nvmrc`.
+`db:start` starts the full LOCAL Supabase stack. First startup downloads service images, applies migrations, and seeds fictional records. Later starts preserve local volumes. `db:env` writes only the local URL and public publishable key to ignored `.env.local`; it refuses to overwrite an existing file. No cloud account or token is needed. Never put a service-role/secret key in a `NEXT_PUBLIC_` variable.
 
-Open **http://localhost:3000** in your browser. If that port is occupied, use the address printed by Next.js. Edit `src/app/page.tsx` to change the page; development mode refreshes it automatically. Stop the server with **Ctrl+C**.
+Open the app at the local address printed by Next.js (normally port 3000). Edit `src/app/page.tsx` to change the introduction. Development mode refreshes the page automatically. Stop Next.js with Ctrl+C; stop local Supabase with `npm run db:stop` (preserves data). `npm run db:start:postgres` starts only PostgreSQL for database work; stop that first before starting the full stack.
 
-No environment variables, Supabase account, or credentials are required for this step. After this commit is pushed, the clone command above retrieves it; a local commit alone does not update GitHub.
+Public signup is disabled. Seed accounts have no passwords and cannot sign in. To explore manually, use **local** Supabase Studio's Authentication/Users tools to create a fictional email/password account. It will start with no opportunities. Never use real passwords or records for local tests. The browser suite creates and cleans up its own temporary accounts automatically.
 
-## Validate and run a production build
+The database suite currently requires the original two seed users and untouched seed records. Run it before manually provisioning extra local users; it intentionally fails if unexpected users/data are present. Do not reset a database containing work you want to keep.
+
+### Managed cloud environment
+
+This environment blocks the default image registry, and BusyBox's auth health check ignores `NO_PROXY`. Before starting the full stack here:
+
+```sh
+npm run db:prepare:cloud
+SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:start
+npm run db:env
+```
+
+If a PostgreSQL-only stack is already running, use `npm run db:stop` first; volumes are preserved. `db:prepare:cloud` builds a documented local adaptation of the verified auth image. It bypasses the proxy **only for the exact loopback health-check URL**. External requests, TLS verification, and authentication remain intact. See [authentication notes](docs/authentication.md). This compatibility build is unnecessary on ordinary desktops without this proxy issue.
+
+## Validate
 
 ```sh
 npm run build
 npm run typecheck
 npm run lint
-npm start
+npm run db:test
+npx playwright install chromium
+npm run test:auth
 ```
 
-The build checks that Next.js can prepare the app for deployment. The type check checks TypeScript, and lint checks common code issues. `npm start` serves the previously built app; stop the development server first if it uses the same port.
+In this managed environment, use:
+
+```sh
+SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:test
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:auth
+```
+
+The browser suite requires the full local stack and matching `.env.local`. It serves the production build on port 3100, checks real sign-in/session/RLS behavior, then deletes its fictional users and records. Build again before testing changed code. It refuses a non-local project. Passwords are random and kept in memory; traces/screenshots are disabled to avoid retaining session data. Database tests run 145 assertions and roll back mutations. These tests do not validate a hosted production deployment.
+
+`npm start` serves the built app for manual checks; stop development mode first if using the same port.
 
 ## Project map
 
-- `src/app/page.tsx`: home page, using React components and a small list of planned workflow steps.
-- `src/app/layout.tsx`: shared HTML shell and page metadata.
-- `src/app/globals.css`: shared styling, mobile layout, keyboard focus, and reduced-motion support.
-- `docs/product-plan.md`: vision, phases, and current scope.
-- `docs/architecture.md`: technical decisions and the proposed shared task/contact model.
-- `package.json`: commands and external packages; `package-lock.json` records exact resolved versions.
-- `.env.example`: configuration guidance with no credentials.
+- `src/app`: public page, login form/server action, private pages, and sign-out action.
+- `src/lib/supabase`: browser/server clients, public configuration, generated schema types.
+- `src/lib/auth.ts`: server-side verified-user requirement.
+- `src/proxy.ts`: session-cookie refresh and route redirects; pages also verify users.
+- `supabase`: local settings, migration, fictional seeds, and database tests.
+- `tests/e2e/auth.spec.ts`: browser auth tests and temporary local fixtures.
+- `scripts/configure-local-env.mjs`: safe local public configuration generation.
+- `tooling/local-auth`: managed-cloud health-check compatibility image.
+- `docs`: vision, architecture, schema/access rules, auth setup and validation.
+- `.env.example`: placeholder names only; `package-lock.json`: exact dependency versions.
 
-## Privacy
+## Privacy and database changes
 
-GitHub holds source code, configuration templates, migrations, and fictional examples only. Future real records belong in a private database and private file storage. Never commit credentials, exports, CVs, transcripts, or real personal records. Local `.env` files and `private-data/` are ignored, but always inspect staged changes: ignore rules alone cannot guarantee privacy.
+GitHub holds code, configuration templates, migrations, and fictional examples only. Private records belong in a private database/storage. Never commit credentials, exports, CVs, transcripts, or real records. Local `.env` files, `private-data/`, runtime state, and test output are ignored, but always review staged changes.
 
-## Local database development
-
-Step 2 adds the local schema, fictional fixtures, and database access tests. No hosted project is linked or modified. The web app still has no Supabase connection.
-
-Install Docker Desktop (or Docker Engine with daemon access), start Docker, then run `npm ci` to install the pinned Supabase CLI. No Supabase cloud account/token is required for the local stack.
-
-From the repository root:
-
-```sh
-npm run db:start
-npm run db:test
-npm run db:stop
-```
-
-`db:start` uses `supabase db start` to run PostgreSQL only; the authentication web service, API, and Studio are not needed for Step 2. It downloads the database image and initializes a new local database with migrations and fictional seed records on first startup. It therefore applies schema changes; it is not just a preview. `db:test` runs the pgTAP assertions in a transaction and rolls back test mutations. Subsequent starts preserve database volumes; they do not necessarily apply newly added migration files. Use `npx supabase migration up` for later additive migrations after review.
-
-In this managed cloud environment, the default image registry is blocked. Use Supabase's supported registry setting for startup and tests:
-
-```sh
-SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:start
-SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:test
-```
-
-Full-stack `supabase start` currently hits an authentication-container health-check/proxy incompatibility here. Database-only startup avoids launching services outside Step 2; it does not ignore unhealthy database checks. Resolve and test full-stack startup when authentication is added in Step 3.
-
-The fictional seed accounts have no passwords or usable login credentials; tests simulate authenticated identities inside SQL. They do not test sign-in. Fixtures use reserved `example.test` email addresses. The suite expects the original seed fixtures, so do not edit them through local tools before testing.
-
-Do not run `supabase db reset`, `db push`, link a hosted project, or apply this seed to a real-data database without a separate review. Reset deletes local records. Never use a reset to apply changes to data you want to keep. See [the schema review](docs/database-review.md) for columns, permissions, deletion behavior, and tradeoffs.
+No hosted database is linked. Do not use `db push`, link a hosted project, apply seeds remotely, or reset a database without a separate review. `supabase db reset` deletes local records. For reviewed additive local changes, use `npx supabase migration up` (local by default in CLI 3). Keep development and production separate.
 
 ## Next
 
-Step 3 adds authentication screens, session handling, protected routes, and web-app database configuration. See the documents in `docs/` for the approved plan.
+Step 4 adds creating opportunities with validation and a more useful list. See [the product plan](docs/product-plan.md).

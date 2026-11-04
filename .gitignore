@@ -11,3 +11,8 @@ next-env.d.ts
 *.log
 # Private records and exports must stay outside version control.
 private-data/
+
+# Browser test output can contain session data.
+/test-results/
+/playwright-report/
+/playwright/.cache/

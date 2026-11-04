@@ -2,7 +2,7 @@
 
 ## State
 
-The schema was reviewed and approved before application to a new disposable local database. Includes local Supabase configuration, one initial migration, fictional fixtures, and 145 pgTAP assertions. No hosted project is linked or modified. Supabase CLI is pinned to 3.0.0; local PostgreSQL is pinned to major version 17. The application itself still has no database client or sign-in logic.
+The schema was reviewed and approved before application to a new disposable local database. Includes local Supabase configuration, one initial migration, fictional fixtures, and 145 pgTAP assertions. No hosted project is linked or modified. Supabase CLI is pinned to 3.0.0; local PostgreSQL is pinned to major version 17. Step 3 now connects the application through verified sessions; see `authentication.md`.
 
 ## Shared columns
 
@@ -79,5 +79,5 @@ Passed: 145 of 145 pgTAP assertions using `SUPABASE_INTERNAL_IMAGE_REGISTRY=dock
 - Initial full-stack startup could not pull from the default registry; `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io` uses the supported Docker Hub source without disabling TLS/checksum verification.
 - The first database test run executed 145 assertions and found three incorrect fixtures: both foreign endpoints already had links, causing uniqueness errors before foreign-key errors. Added separate unlinked fictional records inside the test transaction so those tests specifically verify foreign-key rejection. Security expectations and database constraints were not weakened.
 - Corrected PostgreSQL mutation CTE placement during review before execution; those CTEs must be at the top level.
-- Full-stack startup subsequently failed the authentication container's localhost health check through the outbound proxy. Local exclusions did not correct that tool's behavior. Step 2 now uses supported PostgreSQL-only startup (`supabase db start`); full-stack auth/API health must be resolved and verified in Step 3.
+- Full-stack startup subsequently failed the authentication container's localhost health check through the outbound proxy. Local exclusions did not correct that tool's behavior. Step 2 now uses supported PostgreSQL-only startup (`supabase db start`); Step 3 resolves this with a loopback-only wget compatibility wrapper; see `authentication.md`.
 - Seed-isolation assertions verify exactly two initial fictional users, reserved test emails, no password credentials, and only the expected initial opportunities. The stack is local and unlinked; tests roll back their extra fixtures and mutations. These checks do not establish readiness for real records or production.

@@ -6,9 +6,9 @@ A private, connected pre-med and college command center for opportunities, acade
 
 Long-term capabilities include accounts, cross-device cloud synchronization, email/calendar integrations, reminders, AI assistance, opportunity discovery, private attachments, hours logging, analytics, and list/calendar/timeline/board views. These are deferred features, not permanent exclusions.
 
-## Current state: Steps 1–2
+## Current state: Steps 1–3
 
-Working: application shell, responsive introduction page, and a local database schema with fictional fixtures and access-control tests. The app itself has no authentication, personal records, integrations, or database connection yet. Fieldnotes is a provisional product name.
+Working: application shell, responsive introduction page, and a local database schema with fictional fixtures and access-control tests. The app now has private email/password sign-in, persistent sessions, server-protected pages, and a read-only RLS-protected opportunity connection. Creating/editing records, integrations, and hosted deployment are still future work. Fieldnotes is a provisional product name.
 
 ## Phase 1: private opportunity tracking
 
