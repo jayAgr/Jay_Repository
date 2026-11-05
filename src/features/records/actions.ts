@@ -28,9 +28,22 @@ export async function saveRecord(
       error: error instanceof Error ? error.message : "Check the form.",
     };
   }
-  if (resource === "tasks")
+  if (resource === "tasks") {
+    let previousCompletion: string | null = null;
+    if (id) {
+      const { data, error } = await supabase
+        .from("tasks")
+        .select("completed_at")
+        .eq("id", id)
+        .single();
+      if (error) return { error: "Unable to find your task." };
+      previousCompletion = data.completed_at;
+    }
     values.completed_at =
-      values.state === "done" ? new Date().toISOString() : null;
+      values.state === "done"
+        ? (previousCompletion ?? new Date().toISOString())
+        : null;
+  }
   // Only whitelisted fields reach the database; owner_id always comes from auth.uid().
   const payload = values;
   const result = id

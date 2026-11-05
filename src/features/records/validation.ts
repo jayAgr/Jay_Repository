@@ -55,5 +55,17 @@ export function parseRecord(def: Definition, form: FormData) {
       values[field.name] = number;
     } else values[field.name] = value;
   }
+  if (
+    values.end_date &&
+    values.start_date &&
+    values.end_date < values.start_date
+  )
+    throw new Error("End date must follow start date.");
+  for (const name of ["minutes", "goal_score"]) {
+    if (values[name] != null && !Number.isInteger(values[name]))
+      throw new Error(
+        `${name === "minutes" ? "Minutes" : "Goal score"} must be a whole number.`,
+      );
+  }
   return values;
 }

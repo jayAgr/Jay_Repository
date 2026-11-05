@@ -9,11 +9,110 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      application_tasks: {
+        Row: {
+          application_id: string;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          application_id?: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_tasks_owner_id_application_id_fkey";
+            columns: ["owner_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "application_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      applications: {
+        Row: {
+          archived_at: string | null;
+          contact_id: string | null;
+          created_at: string;
+          cycle: string;
+          deadline: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          school: string;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          cycle: string;
+          deadline?: string | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          school: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          cycle?: string;
+          deadline?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          school?: string;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "applications_owner_id_contact_id_fkey";
+            columns: ["owner_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       contacts: {
         Row: {
+          contact_type: string;
           created_at: string;
           email: string | null;
           id: string;
+          last_contacted: string | null;
           name: string;
           notes: string | null;
           organization: string | null;
@@ -22,9 +121,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          contact_type?: string;
           created_at?: string;
           email?: string | null;
           id?: string;
+          last_contacted?: string | null;
           name: string;
           notes?: string | null;
           organization?: string | null;
@@ -32,9 +133,11 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          contact_type?: string;
           created_at?: string;
           email?: string | null;
           id?: string;
+          last_contacted?: string | null;
           name?: string;
           notes?: string | null;
           organization?: string | null;
@@ -42,6 +145,360 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      courses: {
+        Row: {
+          code: string | null;
+          created_at: string;
+          credits: number;
+          grade: string | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          status: string;
+          term: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code?: string | null;
+          created_at?: string;
+          credits: number;
+          grade?: string | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          term: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string | null;
+          created_at?: string;
+          credits?: number;
+          grade?: string | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          term?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      degree_requirements: {
+        Row: {
+          created_at: string;
+          credits_required: number | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          status: string;
+          target_date: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          credits_required?: number | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          credits_required?: number | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      experience_tasks: {
+        Row: {
+          created_at: string;
+          experience_id: string;
+          id: string;
+          owner_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          experience_id: string;
+          id?: string;
+          owner_id?: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          experience_id?: string;
+          id?: string;
+          owner_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "experience_tasks_owner_id_experience_id_fkey";
+            columns: ["owner_id", "experience_id"];
+            isOneToOne: false;
+            referencedRelation: "experiences";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "experience_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      experiences: {
+        Row: {
+          archived_at: string | null;
+          contact_id: string | null;
+          created_at: string;
+          end_date: string | null;
+          id: string;
+          kind: string;
+          name: string;
+          notes: string | null;
+          opportunity_id: string | null;
+          organization: string | null;
+          owner_id: string;
+          start_date: string | null;
+          status: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          end_date?: string | null;
+          id?: string;
+          kind: string;
+          name: string;
+          notes?: string | null;
+          opportunity_id?: string | null;
+          organization?: string | null;
+          owner_id?: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          end_date?: string | null;
+          id?: string;
+          kind?: string;
+          name?: string;
+          notes?: string | null;
+          opportunity_id?: string | null;
+          organization?: string | null;
+          owner_id?: string;
+          start_date?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "experiences_owner_id_contact_id_fkey";
+            columns: ["owner_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "experiences_owner_id_opportunity_id_fkey";
+            columns: ["owner_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "opportunities";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      hour_entries: {
+        Row: {
+          created_at: string;
+          entry_date: string;
+          experience_id: string;
+          id: string;
+          minutes: number;
+          notes: string | null;
+          owner_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          entry_date: string;
+          experience_id: string;
+          id?: string;
+          minutes: number;
+          notes?: string | null;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          entry_date?: string;
+          experience_id?: string;
+          id?: string;
+          minutes?: number;
+          notes?: string | null;
+          owner_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hour_entries_owner_id_experience_id_fkey";
+            columns: ["owner_id", "experience_id"];
+            isOneToOne: false;
+            referencedRelation: "experiences";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      mcat_plans: {
+        Row: {
+          created_at: string;
+          goal_score: number | null;
+          id: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          target_date: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          goal_score?: number | null;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          goal_score?: number | null;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      milestone_tasks: {
+        Row: {
+          created_at: string;
+          id: string;
+          milestone_id: string;
+          owner_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          milestone_id: string;
+          owner_id?: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          milestone_id?: string;
+          owner_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "milestone_tasks_owner_id_milestone_id_fkey";
+            columns: ["owner_id", "milestone_id"];
+            isOneToOne: false;
+            referencedRelation: "milestones";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "milestone_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      milestones: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          project_id: string | null;
+          state: string;
+          target_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          project_id?: string | null;
+          state?: string;
+          target_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          project_id?: string | null;
+          state?: string;
+          target_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "milestones_owner_id_project_id_fkey";
+            columns: ["owner_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
       };
       opportunities: {
         Row: {
@@ -175,6 +632,322 @@ export type Database = {
           },
         ];
       };
+      project_tasks: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_id: string;
+          project_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          project_id: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          project_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_tasks_owner_id_project_id_fkey";
+            columns: ["owner_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "project_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          archived_at: string | null;
+          contact_id: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          status: string;
+          target_date: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          contact_id?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          status?: string;
+          target_date?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_owner_id_contact_id_fkey";
+            columns: ["owner_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      reminders: {
+        Row: {
+          created_at: string;
+          id: string;
+          notes: string | null;
+          owner_id: string;
+          remind_on: string;
+          state: string;
+          task_id: string | null;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string;
+          remind_on: string;
+          state?: string;
+          task_id?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          notes?: string | null;
+          owner_id?: string;
+          remind_on?: string;
+          state?: string;
+          task_id?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      requirement_courses: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          id: string;
+          owner_id: string;
+          requirement_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          requirement_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          requirement_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "requirement_courses_owner_id_course_id_fkey";
+            columns: ["owner_id", "course_id"];
+            isOneToOne: false;
+            referencedRelation: "courses";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "requirement_courses_owner_id_requirement_id_fkey";
+            columns: ["owner_id", "requirement_id"];
+            isOneToOne: false;
+            referencedRelation: "degree_requirements";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      requirement_tasks: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_id: string;
+          requirement_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          requirement_id: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          requirement_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "requirement_tasks_owner_id_requirement_id_fkey";
+            columns: ["owner_id", "requirement_id"];
+            isOneToOne: false;
+            referencedRelation: "degree_requirements";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "requirement_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      study_plan_tasks: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_id: string;
+          plan_id: string;
+          task_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          plan_id: string;
+          task_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_id?: string;
+          plan_id?: string;
+          task_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "study_plan_tasks_owner_id_plan_id_fkey";
+            columns: ["owner_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "mcat_plans";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "study_plan_tasks_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
+      study_sessions: {
+        Row: {
+          created_at: string;
+          id: string;
+          minutes: number;
+          name: string;
+          notes: string | null;
+          owner_id: string;
+          plan_id: string;
+          state: string;
+          study_date: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          minutes: number;
+          name: string;
+          notes?: string | null;
+          owner_id?: string;
+          plan_id: string;
+          state?: string;
+          study_date: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          minutes?: number;
+          name?: string;
+          notes?: string | null;
+          owner_id?: string;
+          plan_id?: string;
+          state?: string;
+          study_date?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_owner_id_plan_id_fkey";
+            columns: ["owner_id", "plan_id"];
+            isOneToOne: false;
+            referencedRelation: "mcat_plans";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       task_contacts: {
         Row: {
           contact_id: string;
@@ -227,6 +1000,7 @@ export type Database = {
           due_date: string | null;
           id: string;
           owner_id: string;
+          priority: string;
           state: string;
           title: string;
           updated_at: string;
@@ -240,6 +1014,7 @@ export type Database = {
           due_date?: string | null;
           id?: string;
           owner_id?: string;
+          priority?: string;
           state?: string;
           title: string;
           updated_at?: string;
@@ -252,6 +1027,7 @@ export type Database = {
           due_date?: string | null;
           id?: string;
           owner_id?: string;
+          priority?: string;
           state?: string;
           title?: string;
           updated_at?: string;

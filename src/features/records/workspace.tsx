@@ -1,3 +1,4 @@
+import { RecordRelationships } from "./relationships";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,6 +13,7 @@ export type Filters = {
   q?: string;
   status?: string;
   category?: string;
+  kind?: string;
   archive?: string;
   page?: string;
 };
@@ -68,6 +70,20 @@ export async function RecordWorkspace({
       </>
     );
   }
+  const referenceLabels: Record<string, string> = {};
+  if (record)
+    for (const field of def.fields.filter(
+      (field) => field.reference && record![field.name],
+    )) {
+      const reference = definitionFor(field.reference!);
+      const { data, error } = await db
+        .from(reference.table)
+        .select("*")
+        .eq("id", record[field.name])
+        .single();
+      if (error) throw new Error("Unable to load linked record.");
+      referenceLabels[field.name] = String(data[reference.label]);
+    }
   if (record)
     return (
       <>
@@ -83,9 +99,17 @@ export async function RecordWorkspace({
             <div key={field.name}>
               <dt>{field.label}</dt>
               <dd>
-                {record![field.name] == null
-                  ? "Not set"
-                  : humanize(String(record![field.name]))}
+                {record![field.name] == null ? (
+                  "Not set"
+                ) : field.reference ? (
+                  <Link href={`/${field.reference}/${record![field.name]}`}>
+                    {referenceLabels[field.name]}
+                  </Link>
+                ) : field.options ? (
+                  humanize(String(record![field.name]))
+                ) : (
+                  String(record![field.name])
+                )}
               </dd>
             </div>
           ))}
@@ -105,6 +129,7 @@ export async function RecordWorkspace({
           </form>
         )}
         {resource === "opportunities" && <OpportunityLinks id={record.id} />}
+        <RecordRelationships resource={resource} id={record.id} />
       </>
     );
   const page = Math.min(
@@ -133,6 +158,9 @@ export async function RecordWorkspace({
       ?.options?.includes(filters.category)
   )
     query = query.eq("category", filters.category);
+  const kindField = def.fields.find((field) => field.name === "kind");
+  if (filters.kind && kindField?.options?.includes(filters.kind))
+    query = query.eq("kind", filters.kind);
   const { data, error, count } = await query.range(page * 50, page * 50 + 49);
   if (error) throw new Error("Unable to load your records.");
   const rows = data as RecordRow[];
@@ -194,6 +222,23 @@ export async function RecordWorkspace({
             >
               <option value="">Current</option>
               <option value="yes">Archived</option>
+            </select>
+          </div>
+        )}
+        {kindField && (
+          <div className="field">
+            <label htmlFor="kind-filter">Kind</label>
+            <select
+              id="kind-filter"
+              name="kind"
+              defaultValue={filters.kind ?? ""}
+            >
+              <option value="">All</option>
+              {kindField.options!.map((value) => (
+                <option key={value} value={value}>
+                  {humanize(value)}
+                </option>
+              ))}
             </select>
           </div>
         )}

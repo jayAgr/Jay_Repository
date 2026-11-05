@@ -426,3 +426,104 @@ dd {
   color: var(--accent);
   font-size: 13px;
 }
+
+.workspace-shell {
+  width: min(1440px, calc(100% - 36px));
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 32px;
+}
+.workspace-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-block: 30px;
+}
+.workspace-nav a {
+  padding: 7px 10px;
+  border-radius: 5px;
+  text-decoration: none;
+  font-size: 14px;
+}
+.workspace-nav a:hover {
+  background: #e5ecdf;
+  text-decoration: underline;
+}
+.workspace-shell .workspace {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .workspace-shell {
+    display: block;
+  }
+  .workspace-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .workspace-nav a {
+    white-space: nowrap;
+  }
+  .workspace-shell .workspace {
+    padding-block: 24px;
+  }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+}
+.calendar-day {
+  border: 1px solid var(--border);
+  background: #fffefa;
+  min-height: 110px;
+  border-radius: 6px;
+  padding: 15px;
+}
+.calendar-day h2 {
+  font-size: 15px;
+}
+.calendar-day ul {
+  padding-left: 18px;
+  font-size: 13px;
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+}
+.timeline li {
+  display: flex;
+  gap: 25px;
+  border-left: 2px solid var(--border);
+  padding: 15px 20px;
+}
+.timeline time {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.timeline p {
+  margin: 3px 0;
+}
+.table-scroll {
+  overflow-x: auto;
+  margin-block: 25px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+caption {
+  text-align: left;
+  font-weight: bold;
+  padding: 10px;
+}
+th,
+td {
+  padding: 13px;
+  border-bottom: 1px solid var(--border);
+}

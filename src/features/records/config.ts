@@ -1,3 +1,4 @@
+import { planningDefinitions } from "@/features/planning/config";
 import type { Database } from "@/lib/supabase/database.types";
 
 export type Field = {
@@ -30,6 +31,7 @@ export type Definition = {
 };
 
 export const definitions: Record<string, Definition> = {
+  ...planningDefinitions,
   opportunities: {
     table: "opportunities",
     title: "Opportunities",
@@ -86,6 +88,13 @@ export const definitions: Record<string, Definition> = {
     description:
       "One shared action list. Tasks can stand alone or connect to your opportunities and plans.",
     fields: [
+      {
+        name: "priority",
+        label: "Priority",
+        kind: "select",
+        required: true,
+        options: ["normal", "high", "low"],
+      },
       { name: "title", label: "Title", required: true },
       {
         name: "state",
@@ -106,6 +115,21 @@ export const definitions: Record<string, Definition> = {
     label: "name",
     description: "Keep people in one place and reuse them across your work.",
     fields: [
+      {
+        name: "contact_type",
+        label: "Relationship",
+        kind: "select",
+        required: true,
+        options: [
+          "other",
+          "mentor",
+          "professor",
+          "clinician",
+          "coordinator",
+          "peer",
+        ],
+      },
+      { name: "last_contacted", label: "Last contacted", kind: "date" },
       { name: "name", label: "Name", required: true },
       { name: "organization", label: "Organization" },
       { name: "email", label: "Email", kind: "email" },

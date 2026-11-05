@@ -4,7 +4,7 @@ import { today } from "@/lib/dates";
 
 export default async function DashboardPage() {
   const { user, supabase } = await requireUser();
-  const [tasks, opportunities] = await Promise.all([
+  const [tasks, opportunities, reminders] = await Promise.all([
     supabase
       .from("tasks")
       .select("id,title,state,due_date")
@@ -17,8 +17,15 @@ export default async function DashboardPage() {
       .select("id,name,status,deadline")
       .is("archived_at", null)
       .limit(1000),
+    supabase
+      .from("reminders")
+      .select("id,title,remind_on")
+      .eq("state", "pending")
+      .lte("remind_on", today())
+      .order("remind_on")
+      .limit(1000),
   ]);
-  if (tasks.error || opportunities.error)
+  if (tasks.error || opportunities.error || reminders.error)
     throw new Error("Unable to load dashboard.");
   const day = today();
   const attention = tasks.data.filter(
@@ -49,6 +56,19 @@ export default async function DashboardPage() {
         Priorities use due dates, not AI. Dates use America/New_York. Up to
         1,000 current records per section.
       </p>
+      <section className="record-card">
+        <h2>Reminders · {reminders.data!.length}</h2>
+        <ul>
+          {reminders.data!.map((item) => (
+            <li key={item.id}>
+              <Link href={`/reminders/${item.id}`}>{item.title}</Link> ·{" "}
+              {item.remind_on}
+            </li>
+          ))}
+        </ul>
+        {!reminders.data!.length && <p>No due reminders.</p>}
+        <p className="muted">In-app only; checked when you visit.</p>
+      </section>
       <div className="record-grid">
         <section className="record-card">
           <h2>Needs action · {attention.length}</h2>

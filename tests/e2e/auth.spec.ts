@@ -270,3 +270,129 @@ test("opportunity workflow creates, links, edits, filters and archives records",
     ),
   ).toBe(true);
 });
+
+test("connected planning tracks experience hours, projects, academics and MCAT", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await login(page);
+  async function create(
+    resource: string,
+    fields: Record<string, string>,
+    selects: Record<string, string> = {},
+  ) {
+    await page.goto(`/${resource}/new`);
+    for (const [label, value] of Object.entries(fields))
+      await page.getByLabel(label, { exact: false }).fill(value);
+    for (const [label, value] of Object.entries(selects))
+      await page.getByLabel(label, { exact: false }).selectOption(value);
+    await page.getByRole("button", { name: /^Save / }).click();
+    await expect(page).toHaveURL(new RegExp(`/${resource}/[0-9a-f-]+$`));
+    return page.url().split("/").pop()!;
+  }
+  const experience = await create(
+    "experiences",
+    { Name: "Fictional research experience", Organization: "Fictional campus" },
+    { Kind: "research", Status: "active" },
+  );
+  await create(
+    "hours",
+    { Date: "2027-01-02", Minutes: "60" },
+    { Experience: experience },
+  );
+  const project = await create(
+    "projects",
+    { Name: "Fictional recovery project" },
+    { Kind: "entrepreneurship" },
+  );
+  await create(
+    "milestones",
+    { Name: "Fictional prototype milestone", "Target date": "2027-01-15" },
+    { Project: project },
+  );
+  const course = await create(
+    "courses",
+    {
+      Name: "Fictional neuroscience course",
+      Term: "Spring 2027",
+      Credits: "3",
+    },
+    { Status: "completed" },
+  );
+  await create("degree-requirements", {
+    Name: "Fictional elective requirement",
+    "Credits required": "3",
+  });
+  await page
+    .getByLabel("Existing course", { exact: true })
+    .selectOption(course);
+  await page.getByRole("button", { name: "Link course", exact: true }).click();
+  await expect(
+    page.getByRole("link", {
+      name: "Fictional neuroscience course",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const plan = await create("mcat-plans", {
+    Name: "Fictional MCAT plan",
+    "Goal score": "510",
+    "Target exam date": "2027-04-01",
+  });
+  await create(
+    "study-sessions",
+    {
+      "Topic / name": "Fictional biology review",
+      "Study date": "2027-01-03",
+      Minutes: "90",
+    },
+    { "MCAT plan": plan, State: "completed" },
+  );
+  await create("applications", {
+    Name: "Fictional school application",
+    "School / program": "Fictional medical school",
+    "Application cycle": "2028",
+  });
+  await create("reminders", {
+    Title: "Fictional follow-up reminder",
+    "Remind on": "2026-01-01",
+  });
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("link", {
+      name: "Fictional follow-up reminder",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goto("/analytics");
+  await expect(
+    page.getByRole("heading", { name: "3 credits", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "1.5 hours", exact: true }),
+  ).toBeVisible();
+  await page.goto("/timeline");
+  await expect(
+    page.getByRole("link", {
+      name: "Fictional prototype milestone",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.goto("/calendar?month=2027-01");
+  await expect(
+    page.getByRole("link", {
+      name: "Fictional prototype milestone",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const calendar = await page.request.get("/calendar/export");
+  expect(await calendar.text()).toContain(
+    "SUMMARY:Fictional prototype milestone",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/experiences");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
