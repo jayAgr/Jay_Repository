@@ -1,4 +1,4 @@
-import { type Definition } from "./config";
+import type { Definition } from "./config";
 
 export type RecordRow = { id: string; [key: string]: string | number | null };
 export const uuidPattern =
@@ -22,7 +22,10 @@ export function parseRecord(def: Definition, form: FormData) {
       values[field.name] = null;
       continue;
     }
-    if (value.length > (field.kind === "textarea" ? 10000 : 200))
+    if (
+      value.length >
+      (field.kind === "textarea" ? 10000 : field.kind === "url" ? 2048 : 200)
+    )
       throw new Error(`${field.label} is too long.`);
     if (field.options && !field.options.includes(value))
       throw new Error(`Choose a valid ${field.label.toLowerCase()}.`);

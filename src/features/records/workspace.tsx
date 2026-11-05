@@ -1,3 +1,4 @@
+import { RecordContext } from "./context";
 import { RecordRelationships } from "./relationships";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
@@ -130,6 +131,7 @@ export async function RecordWorkspace({
         )}
         {resource === "opportunities" && <OpportunityLinks id={record.id} />}
         <RecordRelationships resource={resource} id={record.id} />
+        <RecordContext resource={resource} id={record.id} />
       </>
     );
   const page = Math.min(

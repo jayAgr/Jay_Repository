@@ -1,0 +1,34 @@
+name: Validate application
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  local-workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_INTERNAL_IMAGE_REGISTRY: docker.io
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start disposable local Supabase
+        # Local CLI output can include generated credentials; keep it out of public logs.
+        run: npm run db:start > /tmp/fieldnotes-start.log 2>&1
+      - run: npm run db:env
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run test:auth
+      - run: npm run db:test
+      - name: Stop local services
+        if: always()
+        run: npm run db:stop > /tmp/fieldnotes-stop.log 2>&1

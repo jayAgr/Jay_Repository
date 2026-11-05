@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -224,6 +225,7 @@ test("opportunity workflow creates, links, edits, filters and archives records",
   await expect(
     page.getByRole("heading", { name: "Fictional mentor" }),
   ).toBeVisible();
+  const mentorPath = new URL(page.url()).pathname;
   await page.goto("/opportunities/new");
   await page.getByLabel("Name", { exact: false }).fill("Fictional summer lab");
   await page.getByLabel("Category", { exact: false }).selectOption("research");
@@ -282,6 +284,10 @@ test("opportunity workflow creates, links, edits, filters and archives records",
       (item: { owner_id: string }) => item.owner_id === accounts[0].id,
     ),
   ).toBe(true);
+  await page.goto(mentorPath);
+  await expect(
+    page.getByRole("link", { name: "Fictional summer lab", exact: true }),
+  ).toBeVisible();
 });
 
 test("connected planning tracks experience hours, projects, academics and MCAT", async ({
@@ -639,4 +645,123 @@ test("record export restores an entire linked workspace after source recovery", 
     .getByRole("button", { name: "Restore records", exact: true })
     .click();
   await expect(page.getByRole("status")).toContainText("Restore failed");
+});
+
+test("stored-session expiry is refreshed before protected rendering", async ({
+  page,
+  context,
+}) => {
+  await login(page);
+  function readSession(cookies: Awaited<ReturnType<typeof context.cookies>>) {
+    const first = cookies.find((cookie) =>
+      /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name),
+    );
+    if (!first) throw new Error("Missing auth cookie.");
+    const name = first.name.replace(/\.\d+$/, " ").trim();
+    const base = cookies.find((cookie) => cookie.name === name);
+    const value =
+      base?.value ??
+      cookies
+        .filter((cookie) => cookie.name.startsWith(name + "."))
+        .sort(
+          (a, b) =>
+            Number(a.name.split(".").pop()) - Number(b.name.split(".").pop()),
+        )
+        .map((cookie) => cookie.value)
+        .join("");
+    if (!value.startsWith("base64-"))
+      throw new Error("Unexpected SSR cookie encoding.");
+    return {
+      name,
+      first,
+      session: JSON.parse(Buffer.from(value.slice(7), "base64url").toString()),
+    };
+  }
+  const before = readSession(await context.cookies());
+  const oldRefresh = before.session.refresh_token;
+  before.session.expires_at = 1;
+  const value =
+    "base64-" +
+    Buffer.from(JSON.stringify(before.session)).toString("base64url");
+  await context.clearCookies({ name: /^sb-.*-auth-token(?:\.\d+)?$/ });
+  const chunks = value.match(/.{1,3000}/g)!;
+  await context.addCookies(
+    chunks.map((chunk, index) => ({
+      ...before.first,
+      name: chunks.length === 1 ? before.name : `${before.name}.${index}`,
+      value: chunk,
+    })),
+  );
+  await page.goto("/dashboard");
+  await expect(
+    page.getByText(`Signed in as ${accounts[0].email}`),
+  ).toBeVisible();
+  const after = readSession(await context.cookies());
+  expect(Boolean(after.session.expires_at > Date.now() / 1000)).toBe(true);
+  expect(Boolean(after.session.refresh_token !== oldRefresh)).toBe(true);
+});
+
+test("forged session cookies do not grant private access", async ({
+  page,
+  context,
+}) => {
+  await login(page);
+  const cookie = (await context.cookies()).find((item) =>
+    /^sb-.*-auth-token(?:\.\d+)?$/.test(item.name),
+  )!;
+  await context.clearCookies();
+  const value =
+    "base64-" +
+    Buffer.from(
+      JSON.stringify({
+        access_token: "forged",
+        refresh_token: "forged",
+        expires_at: Date.now() / 1000 + 3600,
+        user: { id: accounts[0].id },
+      }),
+    ).toString("base64url");
+  await context.addCookies([
+    { ...cookie, name: cookie.name.replace(/\.\d+$/, ""), value },
+  ]);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByText(`Signed in as ${accounts[0].email}`)).toHaveCount(
+    0,
+  );
+});
+
+test("core screens pass automated accessibility checks on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await login(page);
+  for (const route of [
+    "/dashboard",
+    "/opportunities/new",
+    "/files",
+    "/calendar",
+    "/integrations",
+  ]) {
+    await page.goto(route);
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
 });

@@ -53,7 +53,7 @@ export default function HomePage() {
           </Link>
           <p className="development-note">
             <span className="status-dot" aria-hidden="true" />
-            Private sign-in available · Opportunity entry coming next
+            Private planning · Opportunities, experiences, and next steps
           </p>
         </section>
         <section
@@ -66,7 +66,7 @@ export default function HomePage() {
               <p className="eyebrow">Starting small, building with purpose</p>
               <h2 id="workflow-title">One opportunity. One next step.</h2>
             </div>
-            <span className="phase-label">Phase 1 · Planned</span>
+            <span className="phase-label">Personal workspace</span>
           </div>
           <div className="workflow-grid">
             {workflow.map((item) => (
@@ -78,9 +78,9 @@ export default function HomePage() {
             ))}
           </div>
           <aside className="scope-note" aria-label="Current development status">
-            <strong>The foundation is here.</strong> Private sign-in and a
-            read-only opportunity view are now connected. Adding and updating
-            opportunities comes next.
+            <strong>The foundation is here.</strong> Your private workspace
+            connects opportunities, actions, people and planning. External
+            integrations remain optional and unconnected.
           </aside>
         </section>
       </main>

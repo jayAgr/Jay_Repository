@@ -527,3 +527,14 @@ td {
   padding: 13px;
   border-bottom: 1px solid var(--border);
 }
+
+.workspace-nav a[aria-current="page"] {
+  background: #dce8d7;
+  font-weight: 700;
+}
+
+.calendar-day,
+.timeline li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

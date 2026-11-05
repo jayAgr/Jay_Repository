@@ -4,9 +4,9 @@
 
 One Next.js application with React and TypeScript, plain CSS, Supabase-managed PostgreSQL/Auth/private Storage. Vercel is suggested hosting, not configured yet. Steps 2–3 add local SQL/access tests and supported Supabase SSR/browser clients with server-verified sign-in and a read-only opportunity connection. See `database-review.md` and `authentication.md` for validation and local setup.
 
-The browser presents screens and forms. Next.js server code validates changes and coordinates integrations. PostgreSQL stores connected records; access rules enforce ownership. Future credentials and provider tokens remain server-side. No separate services or generic track-anything framework are needed now.
+The browser presents screens and forms. Next.js server code validates changes and coordinates integrations. PostgreSQL stores connected records; access rules enforce ownership. Future credentials and provider tokens remain server-side. No separate application services or generic entity database are used. The local Supabase stack supplies its managed Auth, database and Storage services.
 
-## Initial database (implemented locally)
+## Database (implemented locally)
 
 Every personal record has a stable ID, owner, and creation/update timestamps.
 
@@ -30,6 +30,8 @@ Use explicit relational link tables with foreign keys. Future project–task or 
 Supabase Auth establishes identity; row-level security restricts personal rows to their owner. Private file access needs equivalent checks. Verify signed-out and cross-user denial before real data entry. Development/tests use a separate database with fictional records. Establish production backup/recovery and export before relying on the app.
 
 Commit schema migrations and fictional seeds, never database exports or real documents. Keep local secrets outside Git, server credentials outside browser bundles, and sensitive content out of logs/tests/issues. Environment templates contain placeholders only.
+
+The connected planning schema and concrete modules are documented in `modules.md`; private document/recovery rules in `files-and-recovery.md`. All 24 personal tables retain RLS. The shared form components are UI reuse, while relationships remain explicit relational foreign keys.
 
 ## Future integration boundaries
 

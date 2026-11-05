@@ -41,6 +41,7 @@ export const definitions: Record<string, Definition> = {
     description:
       "Track possibilities, outcomes, and the next action that moves each one forward.",
     fields: [
+      { name: "source_url", label: "Source / discovery link", kind: "url" },
       { name: "name", label: "Name", required: true },
       {
         name: "category",

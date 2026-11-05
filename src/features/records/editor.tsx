@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { humanize, type Definition } from "./config";
 import { saveRecord } from "./actions";
@@ -68,9 +69,10 @@ export function RecordEditor({
               min={field.min ?? 0}
               max={field.max}
               step={field.kind === "number" ? "any" : undefined}
-              maxLength={200}
+              maxLength={field.kind === "url" ? 2048 : 200}
             />
           )}
+          {field.reference && !choices[field.name]?.length && <p className="muted"><Link href={`/${field.reference}/new`}>Create a related record first</Link>.</p>}
         </div>
       ))}
       <p role="status" className="form-message">

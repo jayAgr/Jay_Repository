@@ -1,16 +1,14 @@
 # Fieldnotes
 
-A personal pre-med and college command center, starting with opportunities. **Fieldnotes is a working name.**
+A private pre-med and college command center. **Fieldnotes is a working name.**
 
-## What works now
+The local app now supports opportunities, shared tasks, contacts/mentors, experiences/hours, projects, academic/degree plans, MCAT preparation, application plans, milestones, calendar/timeline, in-app reminders, analytics and private documents. Authentication and database/Storage ownership rules are tested. See [current status and limits](docs/status.md).
 
-Steps 1–3 provide a responsive introduction page, a local database with ownership rules, private email/password sign-in and sign-out, persistent sessions, protected dashboard/opportunity routes, and a read-only opportunity view. Creating/editing opportunities comes in Step 4. No hosted project is configured or modified; real personal records are not ready for use yet.
+Email, calendar sync, AI and discovery providers are **not connected**. No hosted database/deployment was changed. This remains a development application using fictional data until production configuration and recovery are verified.
 
-## Prerequisites
+## Install
 
-Install [Node.js 24 LTS](https://nodejs.org/), Git, and Docker Desktop (or Docker Engine with daemon access). Node includes npm. Keep Docker running. If using nvm, `nvm install` and `nvm use` read `.nvmrc`.
-
-After these commits are pushed, a fresh checkout starts with:
+Install [Node.js 24 LTS](https://nodejs.org/), Git and Docker Desktop (or Docker Engine with daemon access). Node includes npm; keep Docker running. With nvm, `nvm install` / `nvm use` reads `.nvmrc`.
 
 ```sh
 git clone https://github.com/jayAgr/Jay_Repository.git
@@ -18,9 +16,9 @@ cd Jay_Repository
 npm ci
 ```
 
-If you already have the checkout, open its folder and start with `npm ci`. A local commit does not update GitHub until pushed.
+For an existing checkout, open its folder and run `npm ci`. The clone retrieves these changes only after their commits have been pushed; a local commit alone does not update GitHub.
 
-## Run locally
+## Start locally
 
 ```sh
 npm run db:start
@@ -28,25 +26,26 @@ npm run db:env
 npm run dev
 ```
 
-`db:start` starts the full LOCAL Supabase stack. First startup downloads service images, applies migrations, and seeds fictional records. Later starts preserve local volumes. `db:env` writes only the local URL and public publishable key to ignored `.env.local`; it refuses to overwrite an existing file. No cloud account or token is needed. Never put a service-role/secret key in a `NEXT_PUBLIC_` variable.
+The first command starts LOCAL Supabase and applies migrations/fictional seeds on a new database. `db:env` writes only its local URL/public publishable key to ignored `.env.local` and refuses to overwrite an existing file. Skip `db:env` when your `.env.local` is already configured. No Supabase cloud token is needed. Never put a service-role/secret key in a `NEXT_PUBLIC_` variable.
 
-Open the app at the local address printed by Next.js (normally port 3000). Edit `src/app/page.tsx` to change the introduction. Development mode refreshes the page automatically. Stop Next.js with Ctrl+C; stop local Supabase with `npm run db:stop` (preserves data). `npm run db:start:postgres` starts only PostgreSQL for database work; stop that first before starting the full stack.
+Open the local app address printed by Next.js (normally port 3000). Stop it with Ctrl+C. `npm run db:stop` stops Supabase and preserves volumes. `npm run db:start:postgres` is available for PostgreSQL-only work; stop that mode before starting the full stack.
 
-Public signup is disabled. Seed accounts have no passwords and cannot sign in. To explore manually, use **local** Supabase Studio's Authentication/Users tools to create a fictional email/password account. It will start with no opportunities. Never use real passwords or records for local tests. The browser suite creates and cleans up its own temporary accounts automatically.
-
-The database suite currently requires the original two seed users and untouched seed records. Run it before manually provisioning extra local users; it intentionally fails if unexpected users/data are present. Do not reset a database containing work you want to keep.
+Public signup is disabled. In **local Supabase Studio → Authentication/Users**, create a fictional email/password user to explore manually. It starts with an empty workspace; use Opportunities → Add opportunity, then Tasks/People and link them on the opportunity's detail page. The two seed users are passwordless database fixtures, not demo logins. Do not put real credentials or records in the development setup.
 
 ### Managed cloud environment
 
-This environment blocks the default image registry, and BusyBox's auth health check ignores `NO_PROXY`. Before starting the full stack here:
+This environment needs local image adaptations for BusyBox loopback health checks, and Docker Hub as its permitted registry:
 
 ```sh
 npm run db:prepare:cloud
 SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:start
 npm run db:env
+npm run dev
 ```
 
-If a PostgreSQL-only stack is already running, use `npm run db:stop` first; volumes are preserved. `db:prepare:cloud` builds a documented local adaptation of the verified auth image. It bypasses the proxy **only for the exact loopback health-check URL**. External requests, TLS verification, and authentication remain intact. See [authentication notes](docs/authentication.md). This compatibility build is unnecessary on ordinary desktops without this proxy issue.
+If PostgreSQL-only mode is running, stop it normally first. The adaptations preserve original authentication and external proxies; only exact local health requests skip the proxy. Digests/tags are pinned to CLI 3.0.0. See [Auth](docs/authentication.md) and [Storage](docs/files-and-recovery.md). Ordinary desktops without this proxy issue use the original images.
+
+A complete fresh database installation and all migrations were verified separately. In an existing database created with Storage disabled, first enable/restart Storage, then run `npx supabase migration up` (local by default in CLI 3). Never reset a database to apply changes to records you want to keep.
 
 ## Validate
 
@@ -54,41 +53,47 @@ If a PostgreSQL-only stack is already running, use `npm run db:stop` first; volu
 npm run build
 npm run typecheck
 npm run lint
-npm run db:test
+npm run test:unit
 npx playwright install chromium
 npm run test:auth
+npm run db:test
 ```
 
-In this managed environment, use:
+In this managed environment, use installed Chromium and the allowed registry:
 
 ```sh
-SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:test
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:auth
+SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npm run db:test
 ```
 
-The browser suite requires the full local stack and matching `.env.local`. It serves the production build on port 3100, checks real sign-in/session/RLS behavior, then deletes its fictional users and records. Build again before testing changed code. It refuses a non-local project. Passwords are random and kept in memory; traces/screenshots are disabled to avoid retaining session data. Database tests run 145 assertions and roll back mutations. These tests do not validate a hosted production deployment.
+Browser tests serve the production build on port 3100; rebuild after source changes. They require full local Supabase and matching `.env.local`, create temporary fictional users/data/documents, and clean them up. Tests cover real auth/RLS, CRUD/links, planning/hours, file access, recovery, expired stored-session refresh, forged cookies and mobile accessibility. Traces/screenshots are disabled so sessions are not retained as artifacts.
 
-`npm start` serves the built app for manual checks; stop development mode first if using the same port.
+Database tests run 436 assertions in rolled-back transactions. Their isolation checks expect the two original seed users and untouched fixtures. Run them before manually adding developer users, or use a separate fresh test project. Do not delete/reset a database containing personal work just to run tests. Unit tests cover priorities, server validation, calendar dates, CSV and ICS safety. In command sandboxes that restrict subprocesses, use an execution mode that actually runs the individual tests, not only the test-file wrapper.
+
+`.github/workflows/ci.yml` defines the same fresh local workflow for GitHub Actions, with no external provider secrets. It has not been executed remotely in this session. `npm start` serves the built app for manual production-mode checks.
 
 ## Project map
 
-- `src/app`: public page, login form/server action, private pages, and sign-out action.
-- `src/lib/supabase`: browser/server clients, public configuration, generated schema types.
-- `src/lib/auth.ts`: server-side verified-user requirement.
-- `src/proxy.ts`: session-cookie refresh and route redirects; pages also verify users.
-- `supabase`: local settings, migration, fictional seeds, and database tests.
-- `tests/e2e/auth.spec.ts`: browser auth tests and temporary local fixtures.
-- `scripts/configure-local-env.mjs`: safe local public configuration generation.
-- `tooling/local-auth`: managed-cloud health-check compatibility image.
-- `docs`: vision, architecture, schema/access rules, auth setup and validation.
-- `.env.example`: placeholder names only; `package-lock.json`: exact dependency versions.
+| Location | Responsibility |
+| --- | --- |
+| `src/app` | Named pages, server actions and download endpoints. `(private)` is a route group, not part of the URL. |
+| `src/features/records` | Shared form/list presentation, whitelisted fields, validation and explicit relationship views. |
+| `src/features/planning` | Concrete experience/planning field definitions. |
+| `src/features/opportunities`, `files` | Feature-specific relationships and private upload logic. |
+| `src/features/integrations` | Provider-neutral contracts; no connected services. |
+| `src/lib/auth.ts`, `supabase` | Verified-user access and supported browser/server clients. |
+| `src/lib/supabase/database.types.ts` | Generated schema types; regenerate after migrations, don't edit by hand. |
+| `supabase/migrations` | Versioned schema/permission changes. No real records. |
+| `supabase/tests`, `tests` | Database, browser and focused unit tests. |
+| `scripts`, `tooling` | Local configuration generation and managed-cloud compatibility builds. |
+| `docs` | Vision, status, architecture, setup, validation and limits. |
 
-## Privacy and database changes
+The database has separate opportunity/task/contact/experience/planning tables and explicit joins. Reusing forms does not create a generic entity database. Every personal table enforces ownership; linked records must belong to the same user. See [module guide](docs/modules.md).
 
-GitHub holds code, configuration templates, migrations, and fictional examples only. Private records belong in a private database/storage. Never commit credentials, exports, CVs, transcripts, or real records. Local `.env` files, `private-data/`, runtime state, and test output are ignored, but always review staged changes.
+## Privacy and recovery
 
-No hosted database is linked. Do not use `db push`, link a hosted project, apply seeds remotely, or reset a database without a separate review. `supabase db reset` deletes local records. For reviewed additive local changes, use `npx supabase migration up` (local by default in CLI 3). Keep development and production separate.
+GitHub holds code, templates, migrations and fictional examples only. Actual records belong in private database/Storage. Never commit credentials, exports, CVs, transcripts or real personal records. Ignored local configuration/test output is excluded, but always review staged changes.
 
-## Next
+The Backup screen downloads JSON records, spreadsheet-safe CSV and ZIP documents. Record restore is atomic, versioned, and refuses nonempty accounts. IDs/links are preserved and ownership is reassigned; original IDs cannot still exist in the same database. Document recovery is currently manual re-upload. Read [recovery guarantees and limits](docs/files-and-recovery.md) before depending on it.
 
-Step 4 adds creating opportunities with validation and a more useful list. See [the product plan](docs/product-plan.md).
+No hosted project is linked. Do not run remote migrations, link a project, apply development seeds remotely or reset records without explicit review. Hosted backups, email recovery, external integrations and production deployment are separate work; see [integration setup boundaries](docs/integrations.md).

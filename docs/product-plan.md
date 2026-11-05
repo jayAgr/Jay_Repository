@@ -1,38 +1,30 @@
-# Product plan
+# Product vision and roadmap
 
 ## Vision
 
-A private, connected pre-med and college command center for opportunities, academics, research, clinical experience, service, networking, projects, personal interests, MCAT preparation, applications, milestones, and reflection links.
+A private, connected pre-med and college command center for opportunities, academics, research, clinical experience, service, networking, projects, personal interests, MCAT preparation, applications, milestones and reflections.
 
-Long-term capabilities include accounts, cross-device cloud synchronization, email/calendar integrations, reminders, AI assistance, opportunity discovery, private attachments, hours logging, analytics, and list/calendar/timeline/board views. These are deferred features, not permanent exclusions.
+Accounts, secure cloud access, email/calendar integrations, reminders, AI assistance, opportunity discovery, private attachments, hours, analytics and multiple views remain part of the vision. Building a manual baseline does not remove those later capabilities.
 
-## Current state: Steps 1–3
+## Implemented local baseline
 
-Working: application shell, responsive introduction page, and a local database schema with fictional fixtures and access-control tests. The app now has private email/password sign-in, persistent sessions, server-protected pages, and a read-only RLS-protected opportunity connection. Creating/editing records, integrations, and hosted deployment are still future work. Fieldnotes is a provisional product name.
+Phase 1's opportunity workflow is functional: add → categorize/filter → connect tasks/contacts → update status/next action → archive or record an outcome. It includes authentication, RLS, dashboard and exports.
 
-## Phase 1: private opportunity tracking
+Phases 2–3 now have connected manual workflows for experiences/hours, research/clinical/service/personal interests, projects/entrepreneurship, milestones/timeline, academics/requirements, MCAT study and medical school application planning. Contacts and tasks are reused rather than duplicated. Private files, all-day calendar, in-app reminders, analytics, exports and tested record recovery are implemented locally.
 
-Add an opportunity → categorize it → track status → record tasks, dates, and contacts → update it → see what needs attention.
+See `status.md` for exact supported behavior, scaling limits and evidence. These are practical first versions, not claims of official degree audits, medical-school portal automation or production readiness.
 
-Deliver sign-in/out, private cloud persistence, create/view/edit/archive, category/status filtering, shared tasks and contacts, an attention dashboard, export, and mobile accessibility. Initially restrict account creation to the owner, while testing isolation with separate test users.
+## Still planned / externally blocked
 
-Build order:
-1. Application foundation and documentation.
-2. Database schema, migrations, fictional seed data, and ownership tests.
-3. Authentication and protected pages.
-4. Create and list opportunities with cloud persistence.
-5. Opportunity details, editing, filtering, and archiving.
-6. Tasks and contacts linked to opportunities.
-7. Dashboard, export, and full-workflow checks.
+- Hosted development/production Supabase and hosting, real cross-device access, verified email/recovery, monitoring and provider backups. No hosted changes were authorized or made.
+- Email/calendar OAuth adapters, scoped credentials and consent, live synchronization/delivery.
+- Scheduled reminder delivery, notification preferences and operational retry handling.
+- AI provider, record-selection consent and reviewable suggestions with cost limits.
+- Approved discovery sources/providers and candidate review/import.
+- Richer views and usability refinements based on actual use; meeting-time/time-zone settings, high-volume relation search, and automated document recovery.
 
-## Phase 2: connected planning and experiences
-
-Incrementally add experiences/hours, private attachments, milestones, reminders, calendar views, and a narrow calendar integration. Define each workflow before implementing it.
-
-## Phase 3: broader planning and assistance
-
-Academics/degree and MCAT planning, medical school applications, richer networking, email, discovery, AI, analytics, and additional views. This is direction, not a fixed delivery schedule.
+No external connection is represented as working merely because an interface exists. The Integrations screen and `integrations.md` distinguish manual alternatives from live provider work.
 
 ## Decisions still open
 
-Final product name; hosting and Supabase project configuration; precise dashboard rules; integration providers/scopes; backup/recovery arrangements; definitions of future modules. Real records are introduced only after authentication, access control, and recovery have been verified.
+Final product name; provider/hosting setup and budgets; actual university/program requirements; integration scope/consent; production recovery/retention policies; real-user usability feedback. Default planning uses America/New_York and a single private owner per record. Collaboration/public signup require a deliberate future design.

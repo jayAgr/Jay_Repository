@@ -6,7 +6,7 @@
 2. The form sends email/password to a Next.js Server Action. Supabase Auth validates them; the app does not store passwords.
 3. Supported `@supabase/ssr` helpers store the session in cookies. Next.js Proxy refreshes sessions and forwards refreshed cookies/cache headers. Private responses are not shared-cacheable.
 4. Each private page independently calls `requireUser`, which verifies the user with `auth.getUser`. Layout and proxy redirects alone are not authorization.
-5. The server database client sends the user's JWT with the public project key. The read-only opportunity query deliberately has no owner filter: database RLS must restrict rows. It also checks returned owner IDs against the verified user as defense in depth.
+5. The server database client sends the user's JWT with the public project key. The opportunity queries rely on RLS rather than a client-supplied owner filter: database RLS must restrict rows. It also checks returned owner IDs against the verified user as defense in depth.
 6. Sign-out calls Supabase Auth, clears session cookies, and redirects to login. Later private requests must authenticate again.
 
 Email/password is the initial method. No OAuth/email-link exchange occurs, so no callback route is necessary. There is no public signup form, and local Auth has signup/anonymous login disabled. Manually provision an account using local admin tools for development; hosted invitations, email delivery, recovery, and production deployment are not configured.
@@ -39,4 +39,4 @@ The full local stack starts successfully with healthy Auth, PostgreSQL, gateway,
 - Sign-out prevents subsequent private access.
 - Signup is rejected by Auth itself.
 
-Test users/passwords are generated in memory and removed after the suite, including their cascading records. The existing seed users remain passwordless. Artifacts that could capture session data are disabled/ignored. Database tests then verify the original fictional fixtures and access rules remain intact. Automatic token-refresh plumbing is implemented using the supported SSR pattern; long-duration expiry, hosted email delivery, and production behavior are not claimed tested.
+Test users/passwords are generated in memory and removed after the suite, including their cascading records. The existing seed users remain passwordless. Artifacts that could capture session data are disabled/ignored. Database tests then verify the original fictional fixtures and access rules remain intact. Stored-session expiry/refresh and forged-cookie rejection are now exercised through the real proxy/Auth flow. Hosted email delivery and production behavior are not claimed tested. Production HTTPS configurations use Secure, SameSite=Lax cookies; local HTTP uses the supported development setting.
