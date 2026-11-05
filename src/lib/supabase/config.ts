@@ -8,3 +8,13 @@ export function supabaseConfig() {
   }
   return { url, key };
 }
+
+export function sessionCookieOptions() {
+  const { url } = supabaseConfig();
+  return {
+    sameSite: "lax" as const,
+    secure:
+      process.env.NODE_ENV === "production" &&
+      new URL(url).protocol === "https:",
+  };
+}

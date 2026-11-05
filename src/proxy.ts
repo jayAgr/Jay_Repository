@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseConfig } from "@/lib/supabase/config";
+import { supabaseConfig, sessionCookieOptions } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   const { url, key } = supabaseConfig();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(url, key, {
+    cookieOptions: sessionCookieOptions(),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(cookiesToSet, headers) {

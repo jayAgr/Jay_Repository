@@ -106,6 +106,91 @@ export type Database = {
           },
         ];
       };
+      attachments: {
+        Row: {
+          application_id: string | null;
+          created_at: string;
+          experience_id: string | null;
+          id: string;
+          mime_type: string;
+          name: string;
+          object_path: string;
+          opportunity_id: string | null;
+          owner_id: string;
+          project_id: string | null;
+          size_bytes: number;
+          task_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          application_id?: string | null;
+          created_at?: string;
+          experience_id?: string | null;
+          id?: string;
+          mime_type: string;
+          name: string;
+          object_path: string;
+          opportunity_id?: string | null;
+          owner_id?: string;
+          project_id?: string | null;
+          size_bytes: number;
+          task_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          application_id?: string | null;
+          created_at?: string;
+          experience_id?: string | null;
+          id?: string;
+          mime_type?: string;
+          name?: string;
+          object_path?: string;
+          opportunity_id?: string | null;
+          owner_id?: string;
+          project_id?: string | null;
+          size_bytes?: number;
+          task_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attachments_owner_id_application_id_fkey";
+            columns: ["owner_id", "application_id"];
+            isOneToOne: false;
+            referencedRelation: "applications";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "attachments_owner_id_experience_id_fkey";
+            columns: ["owner_id", "experience_id"];
+            isOneToOne: false;
+            referencedRelation: "experiences";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "attachments_owner_id_opportunity_id_fkey";
+            columns: ["owner_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "opportunities";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "attachments_owner_id_project_id_fkey";
+            columns: ["owner_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["owner_id", "id"];
+          },
+          {
+            foreignKeyName: "attachments_owner_id_task_id_fkey";
+            columns: ["owner_id", "task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["owner_id", "id"];
+          },
+        ];
+      };
       contacts: {
         Row: {
           contact_type: string;
@@ -511,6 +596,7 @@ export type Database = {
           name: string;
           notes: string | null;
           owner_id: string;
+          source_url: string | null;
           status: string;
           updated_at: string;
         };
@@ -525,6 +611,7 @@ export type Database = {
           name: string;
           notes?: string | null;
           owner_id?: string;
+          source_url?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -538,6 +625,7 @@ export type Database = {
           name?: string;
           notes?: string | null;
           owner_id?: string;
+          source_url?: string | null;
           status?: string;
           updated_at?: string;
         };
@@ -1039,7 +1127,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      restore_records: { Args: { payload: Json }; Returns: number };
     };
     Enums: {
       [_ in never]: never;

@@ -12,13 +12,15 @@
     "db:stop": "supabase stop",
     "db:test": "supabase test db",
     "db:start:postgres": "supabase db start",
-    "db:prepare:cloud": "docker build -t supabase/gotrue:v2.197.0 tooling/local-auth",
+    "db:prepare:cloud": "docker build -t supabase/gotrue:v2.197.0 tooling/local-auth && docker build -t supabase/storage-api:v1.88.0 tooling/local-storage",
     "test:auth": "playwright test",
-    "db:env": "node scripts/configure-local-env.mjs"
+    "db:env": "node scripts/configure-local-env.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
+    "fflate": "0.8.2",
     "next": "16.4.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",

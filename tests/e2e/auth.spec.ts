@@ -1,3 +1,4 @@
+import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
@@ -65,6 +66,18 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   for (const account of accounts) {
+    const files = await admin
+      .from("attachments")
+      .select("object_path")
+      .eq("owner_id", account.id);
+    if (files.error)
+      throw new Error("Unable to enumerate test files for cleanup.");
+    if (files.data.length) {
+      const removed = await admin.storage
+        .from("personal-documents")
+        .remove(files.data.map((file) => file.object_path));
+      if (removed.error) throw new Error("Unable to clean up test documents.");
+    }
     const { error } = await admin.auth.admin.deleteUser(account.id);
     if (error) throw new Error("Failed to remove a local auth fixture.");
   }
@@ -395,4 +408,235 @@ test("connected planning tracks experience hours, projects, academics and MCAT",
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("private attachments enforce owner paths and export real document bytes", async ({
+  page,
+  context,
+}) => {
+  await login(page);
+  const foreignId = crypto.randomUUID();
+  const foreignPath = `${accounts[1].id}/${foreignId}.txt`;
+  const uploaded = await admin.storage
+    .from("personal-documents")
+    .upload(foreignPath, Buffer.from("Fictional private B"), {
+      contentType: "text/plain",
+    });
+  expect(uploaded.error).toBeNull();
+  const inserted = await admin.from("attachments").insert({
+    id: foreignId,
+    owner_id: accounts[1].id,
+    name: "Fictional B.txt",
+    object_path: foreignPath,
+    mime_type: "text/plain",
+    size_bytes: 19,
+  });
+  expect(inserted.error).toBeNull();
+  await page.goto("/files");
+  await expect(
+    page.getByRole("heading", { name: "Fictional B.txt", exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel("Document", { exact: true }).setInputFiles({
+    name: "bad.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("not a PDF"),
+  });
+  await page
+    .getByRole("button", { name: "Upload private file", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("contents do not match");
+  await page.getByLabel("Document", { exact: true }).setInputFiles({
+    name: "Fictional notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Fictional private A"),
+  });
+  await page
+    .getByLabel("Attach to", { exact: true })
+    .selectOption("opportunities");
+  await page
+    .getByLabel("Related record", { exact: true })
+    .selectOption({ label: accounts[0].opportunity });
+  await page
+    .getByRole("button", { name: "Upload private file", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("uploaded privately");
+  const link = page.getByRole("link", {
+    name: "Download Fictional notes.txt",
+    exact: true,
+  });
+  await expect(link).toBeVisible();
+  const document = await page.request.get((await link.getAttribute("href"))!);
+  expect(await document.text()).toBe("Fictional private A");
+  expect(document.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(
+    (await page.request.get(`/files/${foreignId}/download`)).status(),
+  ).toBe(404);
+  const client = createServerClient(url, publicKey, {
+    cookies: { getAll: () => [], setAll: () => {} },
+  });
+  const cookies = await context.cookies();
+  const authenticated = createServerClient(url, publicKey, {
+    cookies: { getAll: () => cookies, setAll: () => {} },
+  });
+  expect(
+    (
+      await authenticated.storage
+        .from("personal-documents")
+        .download(foreignPath)
+    ).error,
+  ).not.toBeNull();
+  await authenticated.storage.from("personal-documents").remove([foreignPath]);
+  expect(
+    (await admin.storage.from("personal-documents").download(foreignPath))
+      .error,
+  ).toBeNull();
+  expect(
+    (
+      await authenticated.storage
+        .from("personal-documents")
+        .upload(`${accounts[1].id}/forbidden.txt`, Buffer.from("Denied"), {
+          contentType: "text/plain",
+        })
+    ).error,
+  ).not.toBeNull();
+  expect(
+    (await client.storage.from("personal-documents").download(foreignPath))
+      .error,
+  ).not.toBeNull();
+  const zip = await page.request.get("/backup/download");
+  expect(zip.status()).toBe(200);
+  const entries = unzipSync(await zip.body());
+  expect(JSON.parse(strFromU8(entries["records.json"])).version).toBe(2);
+  const manifest = JSON.parse(strFromU8(entries["file-manifest.json"]));
+  expect(manifest).toHaveLength(1);
+  expect(strFromU8(entries[`files/${manifest[0].id}`])).toBe(
+    "Fictional private A",
+  );
+  const card = page.getByRole("article").filter({
+    has: page.getByRole("heading", {
+      name: "Fictional notes.txt",
+      exact: true,
+    }),
+  });
+  await card.getByText("Remove file", { exact: true }).click();
+  await card
+    .getByLabel("Permanently delete this file", { exact: true })
+    .check();
+  await card.getByRole("button", { name: "Delete file", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Fictional notes.txt", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("record export restores an entire linked workspace after source recovery", async ({
+  page,
+}) => {
+  async function account() {
+    const email = `restore-${randomBytes(6).toString("hex")}@example.test`;
+    const password = randomBytes(24).toString("base64url");
+    const created = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    expect(created.error).toBeNull();
+    const result = {
+      id: created.data.user!.id,
+      email,
+      password,
+      opportunity: "",
+    };
+    accounts.push(result);
+    return result;
+  }
+  async function signInAs(user: { email: string; password: string }) {
+    await page.goto("/login");
+    await page.getByLabel("Email", { exact: true }).fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(user.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+  }
+  const source = await account();
+  const opportunity = await admin
+    .from("opportunities")
+    .insert({ owner_id: source.id, name: "Fictional recovery opportunity" })
+    .select("id")
+    .single();
+  const task = await admin
+    .from("tasks")
+    .insert({ owner_id: source.id, title: "Fictional recovery task" })
+    .select("id")
+    .single();
+  const contact = await admin
+    .from("contacts")
+    .insert({ owner_id: source.id, name: "Fictional recovery contact" })
+    .select("id")
+    .single();
+  expect(opportunity.error).toBeNull();
+  expect(task.error).toBeNull();
+  expect(contact.error).toBeNull();
+  expect(
+    (
+      await admin.from("opportunity_tasks").insert({
+        owner_id: source.id,
+        opportunity_id: opportunity.data!.id,
+        task_id: task.data!.id,
+      })
+    ).error,
+  ).toBeNull();
+  await signInAs(source);
+  const exported = await page.request.get("/export");
+  expect(exported.status()).toBe(200);
+  const payload = await exported.json();
+  expect(payload.tables.opportunities).toHaveLength(1);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  // Simulate loss/recovery of this test-only account; no real records are involved.
+  expect((await admin.auth.admin.deleteUser(source.id)).error).toBeNull();
+  accounts.splice(accounts.indexOf(source), 1);
+  const target = await account();
+  await signInAs(target);
+  await page.goto("/backup");
+  const file = {
+    name: "records.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(payload)),
+  };
+  await page
+    .getByLabel("Records JSON export", { exact: true })
+    .setInputFiles(file);
+  await page
+    .getByLabel(
+      "I understand this imports records only into an empty workspace.",
+      { exact: true },
+    )
+    .check();
+  await page
+    .getByRole("button", { name: "Restore records", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Restored 4 records");
+  const restored = await admin
+    .from("opportunity_tasks")
+    .select("owner_id,opportunity_id,task_id")
+    .eq("owner_id", target.id);
+  expect(restored.data).toEqual([
+    {
+      owner_id: target.id,
+      opportunity_id: opportunity.data!.id,
+      task_id: task.data!.id,
+    },
+  ]);
+  await page
+    .getByLabel("Records JSON export", { exact: true })
+    .setInputFiles(file);
+  await page
+    .getByLabel(
+      "I understand this imports records only into an empty workspace.",
+      { exact: true },
+    )
+    .check();
+  await page
+    .getByRole("button", { name: "Restore records", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Restore failed");
 });

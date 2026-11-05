@@ -1,0 +1,8 @@
+#!/bin/sh
+# Preserve external proxy behavior; only this exact local health request is exempt.
+for argument in "$@"; do
+  if [ "$argument" = "http://127.0.0.1:5000/status" ]; then
+    exec /usr/bin/wget -Y off "$@"
+  fi
+done
+exec /usr/bin/wget "$@"

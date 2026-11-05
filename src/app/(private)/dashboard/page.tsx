@@ -1,3 +1,4 @@
+import { prioritizeActions } from "@/lib/priorities";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/dates";
@@ -7,7 +8,7 @@ export default async function DashboardPage() {
   const [tasks, opportunities, reminders] = await Promise.all([
     supabase
       .from("tasks")
-      .select("id,title,state,due_date")
+      .select("id,title,state,due_date,priority")
       .is("archived_at", null)
       .in("state", ["to_do", "waiting"])
       .order("due_date", { nullsFirst: false })
@@ -28,10 +29,7 @@ export default async function DashboardPage() {
   if (tasks.error || opportunities.error || reminders.error)
     throw new Error("Unable to load dashboard.");
   const day = today();
-  const attention = tasks.data.filter(
-    (task) =>
-      task.state === "to_do" && (!task.due_date || task.due_date <= day),
-  );
+  const attention = prioritizeActions(tasks.data, day);
   const waiting = tasks.data.filter((task) => task.state === "waiting");
   const active = opportunities.data.filter((item) => item.status === "active");
   const deadlines = opportunities.data
@@ -53,8 +51,8 @@ export default async function DashboardPage() {
         </Link>
       </div>
       <p className="muted">
-        Priorities use due dates, not AI. Dates use America/New_York. Up to
-        1,000 current records per section.
+        Due dates first, then manual priority; undated actions follow. No AI.
+        Dates use America/New_York. Up to 1,000 current records per section.
       </p>
       <section className="record-card">
         <h2>Reminders · {reminders.data!.length}</h2>

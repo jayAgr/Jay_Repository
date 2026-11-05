@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/auth";
-import { readEvents, calendarFile } from "@/lib/events";
+import { readEvents } from "@/lib/events";
+import { calendarFile } from "@/lib/calendar-format";
 export async function GET() {
   const { supabase } = await requireUser();
   return new Response(calendarFile(await readEvents(supabase)), {

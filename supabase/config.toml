@@ -38,7 +38,8 @@ enable_signup = false
 enable_anonymous_sign_ins = false
 
 [storage]
-enabled = false
+enabled = true
+file_size_limit = "10MiB"
 
 [realtime]
 enabled = false
