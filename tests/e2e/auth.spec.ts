@@ -194,3 +194,79 @@ test("public signup remains disabled", async () => {
   expect(error?.code).toBe("signup_disabled");
   expect(data.user).toBeNull();
 });
+
+test("opportunity workflow creates, links, edits, filters and archives records", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/tasks/new");
+  await page.getByLabel("Title", { exact: false }).fill("Prepare fictional CV");
+  await page.getByRole("button", { name: "Save task", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Prepare fictional CV" }),
+  ).toBeVisible();
+  await page.goto("/contacts/new");
+  await page.getByLabel("Name", { exact: false }).fill("Fictional mentor");
+  await page.getByRole("button", { name: "Save contact", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Fictional mentor" }),
+  ).toBeVisible();
+  await page.goto("/opportunities/new");
+  await page.getByLabel("Name", { exact: false }).fill("Fictional summer lab");
+  await page.getByLabel("Category", { exact: false }).selectOption("research");
+  await page
+    .getByRole("button", { name: "Save opportunity", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Fictional summer lab" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Existing task", { exact: true })
+    .selectOption({ label: "Prepare fictional CV" });
+  await page.getByRole("button", { name: "Link task", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Prepare fictional CV", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Existing contact", { exact: true })
+    .selectOption({ label: "Fictional mentor" });
+  await page.getByRole("button", { name: "Link contact", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Fictional mentor", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Edit opportunity", exact: true })
+    .click();
+  await page.getByLabel("Status", { exact: false }).selectOption("active");
+  await page
+    .getByRole("button", { name: "Save opportunity", exact: true })
+    .click();
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Archive opportunity", exact: true })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Fictional summer lab", exact: true }),
+  ).toHaveCount(0);
+  await page.getByLabel("View", { exact: true }).selectOption("yes");
+  await page
+    .getByRole("button", { name: "Apply filters", exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: "Fictional summer lab", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Restore opportunity", exact: true })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Fictional summer lab", exact: true }),
+  ).toBeVisible();
+  const response = await page.request.get("/export");
+  expect(response.status()).toBe(200);
+  const backup = await response.json();
+  expect(
+    backup.tables.opportunities.every(
+      (item: { owner_id: string }) => item.owner_id === accounts[0].id,
+    ),
+  ).toBe(true);
+});

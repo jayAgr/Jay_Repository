@@ -14,6 +14,8 @@ export default async function PrivateLayout({
         <nav className="private-nav" aria-label="Workspace">
           <Link href="/dashboard">Dashboard</Link>
           <Link href="/opportunities">Opportunities</Link>
+          <Link href="/tasks">Tasks</Link>
+          <Link href="/contacts">Contacts</Link>
         </nav>
         <form action={signOut}>
           <button className="button">Sign out</button>
