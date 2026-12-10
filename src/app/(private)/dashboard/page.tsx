@@ -1,126 +1,200 @@
-import { prioritizeActions } from "@/lib/priorities";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { today } from "@/lib/dates";
+import { readDashboard, readUpcoming } from "@/features/dashboard/data";
+import { TaskRow } from "@/features/tasks/task-row";
+
+const sections = [
+  {
+    title: "Overdue",
+    description: "Decide what still needs your attention.",
+    empty: "No overdue tasks.",
+    query: "overdue",
+  },
+  {
+    title: "Today",
+    description: "Your actions for today.",
+    empty:
+      "Nothing due today. Choose an unscheduled task or add your next action.",
+    query: "today",
+  },
+  {
+    title: "Unscheduled",
+    description: "Your backlog, without the urgency of a deadline.",
+    empty: "No unscheduled tasks.",
+    query: "unscheduled",
+  },
+  {
+    title: "Waiting",
+    description:
+      "Responses and outcomes you’re waiting for. Dates are follow-up dates.",
+    empty: "Nothing waiting on a response.",
+    query: "waiting",
+  },
+];
 
 export default async function DashboardPage() {
-  const { user, supabase } = await requireUser();
-  const [tasks, opportunities, reminders] = await Promise.all([
-    supabase
-      .from("tasks")
-      .select("id,title,state,due_date,priority")
-      .is("archived_at", null)
-      .in("state", ["to_do", "waiting"])
-      .order("due_date", { nullsFirst: false })
-      .limit(1000),
-    supabase
-      .from("opportunities")
-      .select("id,name,status,deadline")
-      .is("archived_at", null)
-      .limit(1000),
+  const { supabase } = await requireUser();
+  const day = today();
+  const [groups, upcoming, reminders] = await Promise.all([
+    readDashboard(supabase, day),
+    readUpcoming(supabase, day),
     supabase
       .from("reminders")
-      .select("id,title,remind_on")
+      .select("id,title,remind_on", { count: "exact" })
       .eq("state", "pending")
-      .lte("remind_on", today())
+      .lte("remind_on", day)
       .order("remind_on")
-      .limit(1000),
+      .order("id")
+      .limit(5),
   ]);
-  if (tasks.error || opportunities.error || reminders.error)
-    throw new Error("Unable to load dashboard.");
-  const day = today();
-  const attention = prioritizeActions(tasks.data, day);
-  const waiting = tasks.data.filter((task) => task.state === "waiting");
-  const active = opportunities.data.filter((item) => item.status === "active");
-  const deadlines = opportunities.data
-    .filter(
-      (item) =>
-        item.deadline &&
-        !["completed", "declined", "no_longer_pursuing"].includes(item.status),
-    )
-    .sort((a, b) => a.deadline!.localeCompare(b.deadline!));
+  if (reminders.error) throw new Error("Unable to load reminders.");
+  const dateLabel = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T12:00:00Z`));
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <h1>Your workspace</h1>
-          <p>Signed in as {user.email}</p>
-        </div>
-        <Link className="button" href="/opportunities/new">
+      <header className="command-heading">
+        <p className="eyebrow">
+          <time dateTime={day}>{dateLabel}</time>
+        </p>
+        <h1>Command Center</h1>
+        <p className="command-intro">A little clarity for your next step.</p>
+        <p className="muted">
+          {groups[0].count} overdue · {groups[1].count} due today ·{" "}
+          {groups[3].count} waiting
+        </p>
+      </header>
+      <nav className="quick-actions" aria-label="Quick actions">
+        <Link className="button compact" href="/tasks/new">
+          Add task
+        </Link>
+        <Link className="button secondary compact" href="/hours/new">
+          Log hours
+        </Link>
+        <Link className="button secondary compact" href="/opportunities/new">
           Add opportunity
         </Link>
+        <Link className="button secondary compact" href="/contacts/new">
+          Add contact
+        </Link>
+      </nav>
+      {groups.every((group) => group.count === 0) &&
+        upcoming.length === 0 &&
+        !reminders.count && (
+          <section className="getting-started" aria-labelledby="start-title">
+            <h2 id="start-title">Start with one next step</h2>
+            <p>
+              Add a task you want to move forward, or save an opportunity you’re
+              considering. Link people and experiences as your plans grow.
+            </p>
+            <Link href="/opportunities/new">Save your first opportunity →</Link>
+          </section>
+        )}
+      <div className="command-layout">
+        <div className="command-tasks">
+          {sections.map((section, index) => (
+            <section
+              key={section.query}
+              className="command-section"
+              aria-labelledby={`section-${section.query}`}
+            >
+              <div className="section-title">
+                <h2 id={`section-${section.query}`}>{section.title}</h2>
+                <span className="count-badge">{groups[index].count}</span>
+              </div>
+              <p className="muted">{section.description}</p>
+              {groups[index].tasks.length ? (
+                <ul className="task-list" role="list">
+                  {groups[index].tasks.map((task) => (
+                    <TaskRow key={task.id} task={task} day={day} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="dashboard-empty">{section.empty}</p>
+              )}
+              <Link
+                className="section-link"
+                href={`/tasks?bucket=${section.query}`}
+              >
+                View all {section.title.toLowerCase()} tasks →
+              </Link>
+              {groups[index].count > 6 && (
+                <p className="muted">
+                  Showing 6 of {groups[index].count}, earliest dates first.
+                </p>
+              )}
+            </section>
+          ))}
+        </div>
+        <aside className="command-aside" aria-label="Dates and reminders">
+          <section className="command-section" aria-labelledby="upcoming-title">
+            <h2 id="upcoming-title">Upcoming</h2>
+            <p className="muted">
+              The next six dates from your tasks and plans, including today’s
+              milestones and deadlines.
+            </p>
+            <ul className="upcoming-list" role="list">
+              {upcoming.map((event) => (
+                <li key={event.id}>
+                  <span className="task-meta">
+                    <time dateTime={event.date}>{event.date}</time> ·{" "}
+                    {event.kind}
+                  </span>
+                  <Link href={event.href}>{event.label}</Link>
+                </li>
+              ))}
+            </ul>
+            {!upcoming.length && (
+              <p className="dashboard-empty">
+                No upcoming dates. Add a date to a task or plan when you’re
+                ready.
+              </p>
+            )}
+            <Link className="section-link" href="/calendar">
+              Open calendar →
+            </Link>
+          </section>
+          <section
+            className="command-section"
+            aria-labelledby="reminders-title"
+          >
+            <div className="section-title">
+              <h2 id="reminders-title">Due reminders</h2>
+              <span className="count-badge">{reminders.count ?? 0}</span>
+            </div>
+            <ul className="upcoming-list" role="list">
+              {reminders.data.map((item) => (
+                <li key={item.id}>
+                  <span className="task-meta">
+                    <time dateTime={item.remind_on}>{item.remind_on}</time>
+                  </span>
+                  <Link href={`/reminders/${item.id}`}>{item.title}</Link>
+                </li>
+              ))}
+            </ul>
+            {!reminders.data.length && (
+              <p className="dashboard-empty">No reminders due.</p>
+            )}
+            <p className="muted">
+              Checked when you visit.{" "}
+              {reminders.count! > 5 ? `Showing 5 of ${reminders.count}.` : ""}
+            </p>
+            <Link className="section-link" href="/reminders">
+              View reminders →
+            </Link>
+          </section>
+          <Link className="section-link" href="/opportunities?status=active">
+            View active opportunities →
+          </Link>
+        </aside>
       </div>
       <p className="muted">
-        Due dates first, then manual priority; undated actions follow. No AI.
-        Dates use America/New_York. Up to 1,000 current records per section.
-      </p>
-      <section className="record-card">
-        <h2>Reminders · {reminders.data!.length}</h2>
-        <ul>
-          {reminders.data!.map((item) => (
-            <li key={item.id}>
-              <Link href={`/reminders/${item.id}`}>{item.title}</Link> ·{" "}
-              {item.remind_on}
-            </li>
-          ))}
-        </ul>
-        {!reminders.data!.length && <p>No due reminders.</p>}
-        <p className="muted">In-app only; checked when you visit.</p>
-      </section>
-      <div className="record-grid">
-        <section className="record-card">
-          <h2>Needs action · {attention.length}</h2>
-          <p className="muted">Due today, overdue, or without a date.</p>
-          <ul>
-            {attention.map((task) => (
-              <li key={task.id}>
-                <Link href={`/tasks/${task.id}`}>{task.title}</Link>{" "}
-                {task.due_date && <span>· {task.due_date}</span>}
-              </li>
-            ))}
-          </ul>
-          {!attention.length && (
-            <p>You’re caught up on dated and unscheduled actions.</p>
-          )}
-        </section>
-        <section className="record-card">
-          <h2>Waiting · {waiting.length}</h2>
-          <ul>
-            {waiting.map((task) => (
-              <li key={task.id}>
-                <Link href={`/tasks/${task.id}`}>{task.title}</Link>
-                {task.due_date && ` · Follow up ${task.due_date}`}
-              </li>
-            ))}
-          </ul>
-          {!waiting.length && <p>No waiting tasks.</p>}
-        </section>
-        <section className="record-card">
-          <h2>Deadlines</h2>
-          <ul>
-            {deadlines.slice(0, 10).map((item) => (
-              <li key={item.id}>
-                <Link href={`/opportunities/${item.id}`}>{item.name}</Link> ·{" "}
-                {item.deadline}
-              </li>
-            ))}
-          </ul>
-          {!deadlines.length && <p>No open deadlines.</p>}
-        </section>
-        <section className="record-card">
-          <h2>Active opportunities · {active.length}</h2>
-          <ul>
-            {active.map((item) => (
-              <li key={item.id}>
-                <Link href={`/opportunities/${item.id}`}>{item.name}</Link>
-              </li>
-            ))}
-          </ul>
-          {!active.length && <p>No active opportunities yet.</p>}
-        </section>
-      </div>
-      <p>
-        <Link href="/export">Download a private JSON export</Link>
+        Dates use America/New_York. Changes update the same task across your
+        workspace.
       </p>
     </>
   );

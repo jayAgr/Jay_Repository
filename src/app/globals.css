@@ -538,3 +538,224 @@ td {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Daily workspace: compact controls and distinct, bounded task sections. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.compact {
+  padding: 9px 13px;
+  min-height: 42px;
+  gap: 8px;
+}
+.command-heading {
+  margin-bottom: 20px;
+}
+.command-heading .eyebrow {
+  margin-bottom: 10px;
+}
+.command-heading h1 {
+  margin-top: 0;
+}
+.command-intro {
+  font-size: 18px;
+  margin: 12px 0 6px;
+}
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 28px;
+}
+.command-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(250px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.command-tasks,
+.command-aside {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.command-section {
+  background: #fffefa;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.command-section h2,
+.getting-started h2 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.count-badge {
+  font-size: 12px;
+  background: #e5ecdf;
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+.task-list,
+.upcoming-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0;
+}
+.task-row {
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--border);
+}
+.task-summary {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.task-title {
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.task-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+.priority-label {
+  color: #923a27;
+  font-weight: 600;
+}
+.task-controls {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.reschedule-control {
+  min-width: 0;
+}
+.reschedule-control summary {
+  padding: 9px 2px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.reschedule-fields {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.reschedule-fields small {
+  max-width: 220px;
+  color: var(--muted);
+}
+.task-feedback {
+  font-size: 12px;
+  color: var(--accent);
+  margin: 5px 0;
+}
+.task-feedback:empty {
+  display: none;
+}
+.task-row .form-message {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.dashboard-empty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 10px 0;
+}
+.section-link {
+  font-size: 13px;
+  font-weight: 600;
+}
+.upcoming-list li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.getting-started {
+  padding: 22px;
+  border: 1px dashed #a5b5a9;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.getting-started p {
+  max-width: 640px;
+}
+.grouped-nav {
+  display: block;
+}
+.nav-group {
+  margin-bottom: 16px;
+}
+.nav-group summary {
+  cursor: pointer;
+  padding: 9px 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nav-group a {
+  display: block;
+}
+.nav-toggle {
+  display: none;
+}
+summary:focus-visible {
+  outline: 3px solid #a15b16;
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .command-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .grouped-nav {
+    overflow: visible;
+  }
+  .nav-toggle {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    gap: 12px;
+  }
+  .nav-toggle span {
+    font-weight: 400;
+    font-size: 12px;
+  }
+  .nav-groups {
+    display: none;
+    padding-top: 18px;
+  }
+  .nav-groups.is-expanded {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .grouped-nav a {
+    white-space: normal;
+  }
+  .command-section {
+    padding: 18px;
+  }
+}

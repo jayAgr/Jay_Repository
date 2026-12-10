@@ -1,3 +1,4 @@
+import { today } from "@/lib/dates";
 import { RecordContext } from "./context";
 import { RecordRelationships } from "./relationships";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -12,6 +13,7 @@ import { OpportunityLinks } from "@/features/opportunities/links";
 
 export type Filters = {
   q?: string;
+  bucket?: string;
   status?: string;
   category?: string;
   kind?: string;
@@ -147,6 +149,21 @@ export async function RecordWorkspace({
       filters.archive === "yes"
         ? query.not("archived_at", "is", null)
         : query.is("archived_at", null);
+  const bucket =
+    resource === "tasks" &&
+    ["overdue", "today", "unscheduled", "waiting"].includes(
+      filters.bucket ?? "",
+    )
+      ? filters.bucket
+      : undefined;
+  if (bucket) {
+    query = query
+      .is("archived_at", null)
+      .eq("state", bucket === "waiting" ? "waiting" : "to_do");
+    if (bucket === "overdue") query = query.lt("due_date", today());
+    if (bucket === "today") query = query.eq("due_date", today());
+    if (bucket === "unscheduled") query = query.is("due_date", null);
+  }
   if (filters.q) query = query.ilike(def.label, `%${filters.q.slice(0, 100)}%`);
   const statusField = def.fields.find(
     (field) => field.name === "status" || field.name === "state",
@@ -181,7 +198,24 @@ export async function RecordWorkspace({
           Add {def.singular}
         </Link>
       </div>
+      {bucket && (
+        <p className="muted">
+          Showing {bucket} tasks · <Link href="/tasks">Show all tasks</Link>
+        </p>
+      )}
       <form className="filters" method="get">
+        {resource === "tasks" && (
+          <label>
+            Time / state
+            <select name="bucket" defaultValue={bucket ?? ""}>
+              <option value="">All tasks</option>
+              <option value="overdue">Overdue</option>
+              <option value="today">Today</option>
+              <option value="unscheduled">Unscheduled</option>
+              <option value="waiting">Waiting</option>
+            </select>
+          </label>
+        )}
         <label>
           Search
           <input name="q" defaultValue={filters.q} />
