@@ -765,3 +765,209 @@ test("core screens pass automated accessibility checks on mobile", async ({
     ).toBe(true);
   }
 });
+
+test("command center groups tasks and updates their shared source records", async ({
+  page,
+}) => {
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const { data: tasks, error } = await admin
+    .from("tasks")
+    .insert([
+      {
+        owner_id: accounts[0].id,
+        title: "Dashboard overdue fixture",
+        state: "to_do",
+        due_date: "2020-01-01",
+      },
+      {
+        owner_id: accounts[0].id,
+        title: "Dashboard today fixture",
+        state: "to_do",
+        due_date: day,
+      },
+      {
+        owner_id: accounts[0].id,
+        title: "Dashboard unscheduled fixture",
+        state: "to_do",
+      },
+      {
+        owner_id: accounts[0].id,
+        title: "Dashboard waiting fixture",
+        state: "waiting",
+        due_date: "2020-01-01",
+      },
+    ])
+    .select("id,title");
+  expect(error).toBeNull();
+  await login(page);
+  for (const [section, title] of [
+    ["Overdue", "Dashboard overdue fixture"],
+    ["Today", "Dashboard today fixture"],
+    ["Unscheduled", "Dashboard unscheduled fixture"],
+    ["Waiting", "Dashboard waiting fixture"],
+  ]) {
+    await expect(
+      page
+        .getByRole("region", { name: section, exact: true })
+        .getByRole("link", { name: title, exact: true }),
+    ).toBeVisible();
+  }
+  const waiting = page.getByRole("region", { name: "Waiting", exact: true });
+  await expect(
+    waiting.getByText("Follow-up overdue", { exact: false }),
+  ).toBeVisible();
+  const row = page
+    .getByRole("listitem")
+    .filter({
+      has: page.getByRole("link", {
+        name: "Dashboard today fixture",
+        exact: true,
+      }),
+    });
+  await row.getByText("Reschedule", { exact: false }).click();
+  await row.getByLabel("Due date", { exact: true }).fill("2090-01-01");
+  await row.getByRole("button", { name: "Save date" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Today", exact: true })
+      .getByText("Dashboard today fixture"),
+  ).toHaveCount(0);
+  const changed = await admin
+    .from("tasks")
+    .select("due_date,state,completed_at")
+    .eq("id", tasks![1].id)
+    .single();
+  expect(changed.data).toMatchObject({
+    due_date: "2090-01-01",
+    state: "to_do",
+    completed_at: null,
+  });
+  await page.goto("/calendar?month=2090-01");
+  await expect(
+    page.getByRole("link", { name: "Dashboard today fixture", exact: true }),
+  ).toBeVisible();
+  await page.goto("/dashboard");
+  await page
+    .getByRole("button", {
+      name: "Complete Dashboard overdue fixture",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page
+      .getByRole("region", { name: "Overdue", exact: true })
+      .getByText("Dashboard overdue fixture"),
+  ).toHaveCount(0);
+  const completed = await admin
+    .from("tasks")
+    .select("state,completed_at")
+    .eq("id", tasks![0].id)
+    .single();
+  expect(completed.data?.state).toBe("done");
+  expect(completed.data?.completed_at).toBeTruthy();
+  await page.getByRole("link", { name: "View all unscheduled tasks" }).click();
+  await expect(page).toHaveURL(/bucket=unscheduled/);
+  await expect(
+    page.getByRole("link", {
+      name: "Dashboard unscheduled fixture",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Dashboard waiting fixture", exact: true }),
+  ).toHaveCount(0);
+});
+
+test("dashboard mutations reject stale versions, another owner's ID, and signed-out replay", async ({
+  page,
+}) => {
+  const { data: task, error } = await admin
+    .from("tasks")
+    .insert({
+      owner_id: accounts[0].id,
+      title: "Dashboard protected fixture",
+      due_date: "2000-01-01",
+    })
+    .select("*")
+    .single();
+  expect(error).toBeNull();
+  const { data: other, error: otherError } = await admin
+    .from("tasks")
+    .insert({
+      owner_id: accounts[1].id,
+      title: "Other private task",
+      due_date: "2000-01-01",
+    })
+    .select("*")
+    .single();
+  expect(otherError).toBeNull();
+  await login(page);
+  await admin
+    .from("tasks")
+    .update({ title: "Updated elsewhere" })
+    .eq("id", task!.id)
+    .throwOnError();
+  await page
+    .getByRole("button", {
+      name: "Complete Dashboard protected fixture",
+      exact: true,
+    })
+    .click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Could not update this task" }),
+  ).toBeVisible();
+  expect(
+    (await admin.from("tasks").select("state").eq("id", task!.id).single()).data
+      ?.state,
+  ).toBe("to_do");
+  await page.reload();
+  // Tamper with the submitted ID/version, just as a direct hostile request could.
+  const form = page.getByRole("form", {
+    name: "Actions for Updated elsewhere",
+    exact: true,
+  });
+  await form.locator('input[name="id"]').evaluate((element, value) => {
+    (element as HTMLInputElement).value = value;
+  }, other!.id);
+  await form.locator('input[name="version"]').evaluate((element, value) => {
+    (element as HTMLInputElement).value = value;
+  }, other!.updated_at);
+  const requestPromise = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && !!request.headers()["next-action"],
+  );
+  await form
+    .getByRole("button", { name: "Complete Updated elsewhere", exact: true })
+    .click();
+  const request = await requestPromise;
+  await expect(
+    page.getByRole("status").filter({ hasText: "Could not update this task" }),
+  ).toBeVisible();
+  expect(
+    (await admin.from("tasks").select("state").eq("id", other!.id).single())
+      .data?.state,
+  ).toBe("to_do");
+  const headers = await request.allHeaders();
+  delete headers.cookie;
+  delete headers["content-length"];
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  const response = await page.request.post(request.url(), {
+    headers,
+    data: request.postData()!,
+    maxRedirects: 0,
+  });
+  expect(
+    response.headers()["x-action-redirect"] ??
+      response.headers().location ??
+      "",
+  ).toContain("/login");
+  expect(
+    (await admin.from("tasks").select("state").eq("id", other!.id).single())
+      .data?.state,
+  ).toBe("to_do");
+});

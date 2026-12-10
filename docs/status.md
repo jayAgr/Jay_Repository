@@ -11,7 +11,7 @@
 - Courses, terms, credits, grades and manually verified degree requirements with course links.
 - MCAT exam targets, goal scores, study sessions and study-time totals.
 - Medical school application planning with school, cycle, status, contact and deadlines.
-- Due-action/waiting/deadline/active-opportunity dashboard; persistent in-app reminders; calendar/timeline; analytics from entered records.
+- Command Center with overdue/today/unscheduled/waiting groups, inline task completion/rescheduling, bounded upcoming dates, grouped navigation; persistent in-app reminders; calendar/timeline; analytics from entered records.
 - Private document upload/download, optional record attachment, owner-scoped Storage and confirmed deletion.
 - JSON/CSV/ZIP/calendar exports; atomic empty-workspace record recovery preserving links and reassigned ownership.
 - Responsive forms/navigation, keyboard focus/skip links, automated accessibility checks and local test/CI configuration.
@@ -30,9 +30,11 @@ No hosted Supabase database or hosting service was changed. The app persists to 
 - Today's date uses America/New_York; no per-user time-zone setting yet.
 - Calendar entries are all-day dates; no meeting-time editor or two-way sync.
 - Due reminders are evaluated on visits; the app does not send background email/push notifications.
-- Reference pickers cap at 1,000 options; list screens paginate 50. Dashboard sections disclose their 1,000-record cap. High-volume pickers and richer analytical views can evolve without replacing the database.
+- Reference pickers cap at 1,000 options; list screens paginate 50. Command Center task groups show six rows with exact counts and filtered links to all matching tasks; upcoming shows the next six dates. High-volume pickers and richer analytical views can evolve without replacing the database.
 - Files: 10 MiB each; ZIP: 100 documents / 50 MiB of document data. No malware scanning/inline preview. Record JSON restore: 10 MiB, version 2, empty workspace only. ZIP documents are recovered by re-uploading, not automatic binary restore.
 - Exports are user-triggered, multi-query snapshots; pause edits for consistency. Provider-level automated backups are not configured.
 - CI is configured but has not been run on GitHub in this session. Local checks and a fresh local installation are verified.
 
 See `progress.md` for implementation checkpoints, `modules.md` for connected data, and `files-and-recovery.md` for recovery behavior.
+
+Command Center implementation and current validation limits: [milestone notes](command-center.md).
